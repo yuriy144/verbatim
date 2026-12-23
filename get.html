@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Get Verbatim</title>
+<link rel="icon" href="Icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="Icons/favicon-32.png" sizes="32x32" type="image/png">
 <meta name="description" content="Verbatim, the encrypted desktop memory trainer: place it in a folder of your own choosing; its data sits beside it.">
 <!--
   Get Verbatim — the one download page (T15 Q5, owner 2026-10-31): the one line, what the app
@@ -27,10 +29,13 @@
 })();
 </script>
 <style>
+  /* The brand serif: STIX Two Text (SIL OFL 1.1, fonts/OFL.txt; owner, 2026-12-07). */
+  @font-face{font-family:"STIX Two Text";src:url("fonts/STIXTwoText-wght.ttf") format("truetype");font-weight:400 700;font-style:normal;font-display:swap;}
+  @font-face{font-family:"STIX Two Text";src:url("fonts/STIXTwoText-Italic-wght.ttf") format("truetype");font-weight:400 700;font-style:italic;font-display:swap;}
   :root{
     --bg:#1a1822; --bg-2:#211f2c; --panel:#252333; --panel-2:#2c2a3c; --rule:#3a3850;
     --ink:#d8d3c4; --dim:#8a87a0; --dim-2:#5f5d75; --gold:#cf9f54; --gold-soft:#cf9f5433;
-    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    --serif:"STIX Two Text",Georgia,serif;
     --mono:"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
   }
   [data-theme="light"]{
@@ -131,7 +136,8 @@
         nothing can bring them back.</li>
     </ul>
     <p class="dim small">macOS runs an app straight from a disk image or the Downloads folder from a hidden
-      read-only place, so Verbatim opened there asks you to move it first.</p>
+      read-only place, so Verbatim opened there asks you to move it first. Opened from a folder it
+      can't write to, such as Program Files, Verbatim asks the same on Windows and Linux.</p>
   </section>
 
   <section class="panel">
@@ -141,8 +147,8 @@
       build is a test build: keep backups. The SHA-256 of every file is published beside it.</p>
     <div class="downloads">
       <div class="dl"><h3>Mac</h3><p>the <span class="mono">.dmg</span> image, with a read-me beside the app</p></div>
-      <div class="dl"><h3>Windows</h3><p>the <span class="mono">.msi</span> installer</p></div>
-      <div class="dl"><h3>Linux</h3><p>an <span class="mono">.AppImage</span> and a <span class="mono">.deb</span></p></div>
+      <div class="dl"><h3>Windows</h3><p>the setup <span class="mono">.exe</span>, which installs for you alone, where Verbatim can keep its data beside itself</p></div>
+      <div class="dl"><h3>Linux</h3><p>an <span class="mono">.AppImage</span>; its data sits beside the file</p></div>
     </div>
     <p class="dim small">The files are unsigned for now; the steps below open them. When the download comes, installers are published only on the releases page linked here — nowhere else.</p>
   </section>
@@ -164,7 +170,7 @@
     <h3>Linux</h3>
     <ol class="steps">
       <li>An AppImage is made executable and run: <span class="mono">chmod +x Verbatim.AppImage</span>.
-        The <span class="mono">.deb</span> installs with your package manager.</li>
+        Keep it in a folder of yours: its data sits beside it.</li>
     </ol>
   </section>
 

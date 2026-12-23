@@ -33,7 +33,7 @@ It's built as a single self-contained HTML file on purpose. You can save it to a
 - **Keyboard shortcuts** that work properly across platforms (yes, including the Mac Option key).
 - **Cues** — first letters, first words or key words at three levels, word bubbles to place instead of type, and scrambled phrases to put back in order (with optional extra phrases).
 - **Share cards** — a PNG that carries the text and its blocks inside the picture; opening one fills both boxes. Cards from the full Verbatim app open here too, unless protected with a code.
-- **Interface in 14 languages**, with regional variants.
+- **Interface in 26 languages**, with regional variants.
 
 ---
 

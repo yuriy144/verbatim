@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- **You choose how much accents count.** In Settings, a wrong accent is a "Small slip" (half a letter, the
+  default) or a "Full mistake" (a whole letter, and a word with several is a wrong try). Either way it
+  shows as an accent slip, with its own colour and total.
+- **A space typed before Enter costs nothing.** It took points once the line was scored.
+- **Tiny's own screens in 12 more languages:** Arabic, Persian, Urdu, Hebrew, Greek, Armenian, Georgian,
+  Amharic, Bengali, Tamil, Telugu and Thai (machine-translated, unchecked). The first four mirror the page.
+- **Greek questions end a sentence.** Splitting by sentences reads the Greek question mark (;), and
+  "Sentence ends at ;" also reads the Greek, Arabic and Chinese semicolons.
+- **More scripts.** Arabic, Persian, Urdu, Hebrew and N'Ko read and type from the right, in the result
+  picture too. Bengali, Tamil, Telugu, Thai, Greek, Armenian, Georgian and Amharic are recognised, with
+  their own filler words (unchecked), and every script is graded by whole letters.
+- **The result picture's "Other" column** counts accent slips, as the page does.
+
 ## 6.1.5 (2026-11-26)
 
 - **One theme across the site.** The download page (get.html) has the same light and dark switch as

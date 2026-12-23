@@ -45,6 +45,10 @@ const PRECACHE_OPTIONAL = [
   './Icons/icon-512.png',
   './Icons/maskable-512.png',
   './Icons/apple-touch-icon.png',
+  './Icons/favicon.svg',
+  './Icons/favicon-32.png',
+  './fonts/STIXTwoText-wght.ttf',
+  './fonts/STIXTwoText-Italic-wght.ttf',
 ];
 
 self.addEventListener('install', (event) => {
