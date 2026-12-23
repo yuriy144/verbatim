@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 6.2.0 (2026-12-22)
 
 - **You choose how much accents count.** In Settings, a wrong accent is a "Small slip" (half a letter, the
   default) or a "Full mistake" (a whole letter, and a word with several is a wrong try). Either way it
