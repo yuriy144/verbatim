@@ -7,31 +7,28 @@
   in share links — are never sent over the network at all, so they never even
   reach this worker's fetch handler in a request URL).
 
-  Update strategy:
-  - Navigations (opening the app): CACHE-FIRST with a background refresh. The
-    app paints instantly from cache (and always works offline); the fresh copy
-    downloaded in the background lands in the cache for next time. Version
-    releases still apply on the SAME visit they're deployed: the browser
-    re-checks sw.js on every navigation, and a changed CACHE_VERSION installs
-    a new worker that re-caches everything and (via the page's SKIP_WAITING /
-    controllerchange handshake in index.html) reloads the page once.
-  - Assets (icons, manifest): STALE-WHILE-REVALIDATE — served instantly from
-    cache, refreshed in the background.
+  It connects only when the person asks (owner, 2026-12-24):
+  - Once the app is saved on the device, every one of its files comes from the saved copy. Nothing is
+    refreshed in the background, so it opens the same with or without a connection.
+  - A new version is downloaded only after "Check for a new version" in Settings. Browsers look at this
+    one small file by themselves when the page opens, and no page can stop that; what it can do is refuse
+    the download: `install` below fails unless the page has left the ASK mark, and a failed install leaves
+    the running worker and its saved copy untouched.
+  - The old copy is deleted only once the new one is whole. If the browser threw the saved copy away,
+    the next connected opening saves it again.
 
-  Install resilience: only './' and './index.html' are REQUIRED for install to
-  succeed. Icons and the manifest are cached best-effort — a renamed or missing
-  icon must never be able to break offline support for the whole app. (It did
-  once: the repo folder is 'Icons/' with a capital I, GitHub Pages is
-  case-sensitive, and a lowercase 'icons/…' precache list 404'd, which made
-  cache.addAll() reject and the worker never installed at all.)
+  './' and './index.html' are required for an install; the rest is best-effort: a missing icon must
+  never break offline support. (It did once: 'Icons/' has a capital I, and GitHub Pages is case-sensitive.)
 
-  Releasing a new version: bump CACHE_VERSION below. Old caches are deleted on
-  activation, so devices never accumulate stale copies.
+  Releasing a new version: bump CACHE_VERSION below.
 */
 'use strict';
 
-const CACHE_VERSION = 'v6.2.0';
-const CACHE_NAME = 'verbatim-' + CACHE_VERSION;
+const CACHE_VERSION = 'v6.3.0';
+// "keep" marks a copy whose updates are asked for; copies before 6.3.0 have none, so they move on by themselves once.
+const KEEP = 'verbatim-keep-';
+const CACHE_NAME = KEEP + CACHE_VERSION;
+const ASK = 'verbatim-ask';
 
 // Must match the repository layout exactly — GitHub Pages URLs are
 // case-sensitive ('Icons/' ≠ 'icons/').
@@ -51,75 +48,51 @@ const PRECACHE_OPTIONAL = [
   './fonts/STIXTwoText-Italic-wght.ttf',
 ];
 
+async function save() {
+  const cache = await caches.open(CACHE_NAME);
+  // 'reload': never a stale copy from the browser's own short-lived cache.
+  const fresh = (url) => new Request(url, { cache: 'reload' });
+  await cache.addAll(PRECACHE_CRITICAL.map(fresh));
+  await Promise.allSettled(PRECACHE_OPTIONAL.map((url) => cache.add(fresh(url))));
+}
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) =>
-      // The app shell must cache or the install fails (offline would be a lie).
-      cache.addAll(PRECACHE_CRITICAL).then(() =>
-        // Everything else is best-effort: a missing icon is cosmetic, not fatal.
-        Promise.allSettled(PRECACHE_OPTIONAL.map((url) => cache.add(url)))
-      )
-    ).then(() => self.skipWaiting())
-  );
+  event.waitUntil((async () => {
+    const kept = (await caches.keys()).filter((k) => k.startsWith(KEEP) && k !== CACHE_NAME);
+    if (kept.length && !(await caches.has(ASK))) throw new Error('A new version waits until it is asked for.');
+    try {
+      await save();
+    } catch (err) {
+      await caches.delete(CACHE_NAME);
+      throw err;
+    }
+    await caches.delete(ASK);
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(
-        keys.filter((k) => k.startsWith('verbatim-') && k !== CACHE_NAME)
-            .map((k) => caches.delete(k))
-      ))
-      .then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    for (const k of await caches.keys())
+      if (k.startsWith('verbatim-') && k !== CACHE_NAME) await caches.delete(k);
+    await self.clients.claim();
+  })());
 });
-
-// The page can ask a freshly-installed (waiting) worker to take over at once,
-// so an update applies on the visit it was downloaded instead of the next one.
-self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
-});
-
-// Fetch the request and quietly keep a copy. Failures (offline) resolve to
-// null so callers can fall back without try/catch pyramids.
-function fetchAndCache(req, cacheKey) {
-  return fetch(req)
-    .then((res) => {
-      if (res && res.ok) {
-        const copy = res.clone();
-        caches.open(CACHE_NAME).then((c) => c.put(cacheKey || req, copy)).catch(() => {});
-      }
-      return res;
-    })
-    .catch(() => null);
-}
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
-
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // never touch other origins
-
-  // Opening the app: instant from cache (works offline, no network wait);
-  // a background refresh keeps the cached copy current for the next launch.
-  // Only Tiny's own page: get.html and any other page are fetched as themselves (2026-11-20).
-  if (req.mode === 'navigate' && /\/(index\.html)?$/.test(url.pathname)) {
-    event.respondWith(
-      caches.match('./index.html').then((cached) => {
-        const fresh = fetchAndCache(req, './index.html');
-        // No cached copy yet (very first visit): we must wait for the network.
-        return cached || fresh.then((res) => res || Response.error());
-      })
-    );
-    return;
-  }
-
-  // Static assets: instant from cache, refreshed quietly in the background.
-  event.respondWith(
-    caches.match(req).then((cached) => {
-      const refreshed = fetchAndCache(req).then((res) => res || cached);
-      return cached || refreshed;
-    })
-  );
+  // Only Tiny's own page is the saved one: get.html and any other page are fetched as themselves (2026-11-20).
+  const home = req.mode === 'navigate' && /\/(index\.html)?$/.test(url.pathname);
+  event.respondWith((async () => {
+    const saved = await (await caches.open(CACHE_NAME)).match(home ? './index.html' : req);
+    // "no-store" is the page asking what the server has now (the install check).
+    if (saved && req.cache !== 'no-store') return saved;
+    const res = await fetch(req);
+    // The browser threw the saved copy away: save it again while there is a connection.
+    if (home && res.ok) event.waitUntil(save().catch(() => {}));
+    return res;
+  })());
 });

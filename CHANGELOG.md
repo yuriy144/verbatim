@@ -1,5 +1,32 @@
 # Changelog
 
+## 6.3.0 (2026-12-24)
+
+- **Word bubbles stay where they are.** A placed word leaves an empty outline, and neither the line nor the
+  words below it move, so you learn the places as you do on a keyboard.
+- **The comparison above the bubbles is right.** Each gap is compared with its own word; empty gaps wait
+  instead of counting as mistakes. A wrong word is crossed out without giving the right one away.
+- **Hard is hard.** It hides the small words too, leaving about one word in eight. Medium now hides every
+  key word, as Hard used to.
+- **Wrong guesses count, even put right.** The first at a word costs half of it, each further one half of what
+  is left; typing slips never count. The summary shows where you stumbled, and Settings can leave it out of
+  the grade.
+- **Strict reveal** (Settings, off by default): the text hides after 2 seconds and the block starts over.
+- **Start over after 3 misses** (Settings, off by default): three wrong guesses in a row at one word erase it.
+- **Each block has its own timer,** with its best time while the tab is open; erasing the line starts it again.
+- **"Read the blocks"** shows them large and green before you begin.
+
+- **It always opens without internet.** Once saved on the device, every file comes from the saved copy. Tiny
+  fetches nothing in the background any more; a new version comes only from "Check for a new version" in
+  Settings, which also says whether the copy is saved. (Browsers still look at the one small file `sw.js` by
+  themselves; no page can stop that.)
+- **The saved copy is harder to lose.** "Clear cache & reload" does nothing without a connection, an
+  installed Tiny asks the browser never to clear its copy, and an old copy goes only once the new one is whole.
+- **Splitting reads more shapes,** the same code as the full app's: verses numbered inside a paragraph,
+  raised and bracketed numbers, "John 3:16", a question and its answer on one line, "term - meaning"
+  lists, titles and initials ("Mr.", "J. R. R."), and `1 `2 `3 typed anywhere in Verses.
+- The install check looks for the icons where they are.
+
 ## 6.2.0 (2026-12-22)
 
 - **You choose how much accents count.** In Settings, a wrong accent is a "Small slip" (half a letter, the
