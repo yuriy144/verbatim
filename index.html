@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   Verbatim — a local-only memorization and accuracy trainer
-  Version 6.3.0
+  Version 6.4.0
   Copyright (c) 2026 Yuriy Vereshchagin (https://github.com/yuriy144)
   Source & docs: https://github.com/yuriy144/verbatim
 
@@ -17,7 +17,7 @@
 <title>Verbatim — memorization typing trainer</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" id="metaTheme" content="#1a1822">
-<meta name="app-version" content="6.3.0">
+<meta name="app-version" content="6.4.0">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -806,6 +806,9 @@
   .line-time{font-variant-numeric:tabular-nums;} .live-stats .new-best,.new-best{color:var(--correct);}
   .read-list{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:12px;}
   .read-list li{background:var(--bg-2);border:1px solid var(--rule);border-radius:3px;padding:16px 20px;font-family:var(--mono);font-size:calc(20px * var(--ts));line-height:1.75;color:var(--correct);overflow-wrap:break-word;}
+  .read-list .own-word{font:inherit;color:inherit;background:none;border:1px solid transparent;border-radius:6px;padding:0 2px;margin:0 -3px;letter-spacing:inherit;text-transform:none;display:inline;}
+  .read-list .own-word:focus-visible{border-color:var(--gold);}
+  .read-list .own-word[aria-pressed="true"]{color:var(--gold);border:1px dashed var(--gold);}
   .read-list li[dir="rtl"],.heat-list li[dir="rtl"]{font-family:var(--serif);}
   .heat-list{margin:10px 0 20px;padding-inline-start:2.2em;font-family:var(--mono);font-size:14px;line-height:2;color:var(--ink);}
   .heat-list li::marker{color:var(--dim);}
@@ -862,6 +865,7 @@
           <button id="modeSentence" data-i18n="modeSent">Split into sentences</button>
           <button id="modeVerse" data-i18n="modeVerse">Verse (cue → recall)</button>
           <button id="modeQA" data-i18n="modeQA">Q &amp; A</button>
+          <button id="modeNumbered" data-i18n="modeNumbered">Numbered</button>
         </div>
         <span class="info-icon" id="formatInfo" tabindex="0" aria-label="Formatting tips">i
           <span class="info-pop info-pop-wide" id="formatPop">
@@ -871,7 +875,7 @@
             <span><kbd>Q1</kbd>, <kbd>Q2</kbd>… <span data-i18n="fmtQ1">to start each question, and</span> <kbd>Answer</kbd> (<span data-i18n="fmtOr">or</span> <kbd>A1</kbd>, <kbd>A2</kbd>…) <span data-i18n="fmtQ2">right after it in Q &amp; A mode.</span></span>
             <span><span data-i18n="fmtMulti1">Multi-part numbering like</span> <kbd>1)</kbd> <kbd>2)</kbd> <kbd>3)</kbd> <span data-i18n="fmtMulti2">carries through to both the question and the answer, for example:</span></span>
             <span class="info-example">Q1 1) Who said it? 2) To whom?<br>Answer<br>1) Charlie 2) The unicorns</span>
-            <span class="info-note" data-i18n="fmtNote">Other formats like "1.", "(1)", or "[1]" aren't recognized — sticking to the markers above keeps the split predictable.</span>
+            <span class="info-note" data-i18n="hint_numbered">List markers (1., a., bonus 1.) become cues. To cut a paragraph yourself, type `1 `2 `3 where each part starts.</span>
           </span>
         </span>
       </div>
@@ -890,6 +894,8 @@
         <button id="btnShare" data-i18n="share" data-i18n-title="ttShareCard" title="Share these blocks as a share card — the text never touches a server">Share…</button>
         <button id="btnOpenShareFile" data-i18n="openShare" data-i18n-title="ttOpenShareCard" title="Open a Verbatim share card (.png) someone sent you">Open a share…</button>
         <button id="btnRead" aria-pressed="false" data-i18n="readBlocks">Read the blocks</button>
+        <button id="btnOwn" aria-pressed="false" data-i18n="ownMake" data-i18n-title="ownHint">Add a test</button>
+        <button id="btnReverse" aria-pressed="false" hidden data-i18n="cueReverse">Answer → question</button>
         <span class="hint" id="chunkCount">0 lines</span>
         <span class="time-limit-field">
           <label for="timeLimit" data-i18n="timeLimit">time limit</label>
@@ -897,6 +903,7 @@
           <span class="hint" data-i18n="minOpt">min (optional)</span>
         </span>
       </div>
+      <p id="ownHint" class="hint" style="margin-top:10px;" hidden data-i18n="ownHint">Click a word to hide it in the test; click it again to show it.</p>
       <ol id="readList" class="read-list" hidden></ol>
       <div class="hint web-only" style="margin-top:10px;"><span data-i18n="fullFirst">For a library and more, use the full Verbatim app: an encrypted library on your computer, more ways to practise, spelling help, and updates you choose.</span> <a href="get.html" data-i18n="fullLink">Get the full Verbatim</a><br><span data-i18n="webInstallHint2">This page can also be installed as a simple web app.</span> <button id="btnInstallHelp" class="micro-btn" data-i18n="howInstall" style="margin-left:6px;">How do I install it?</button></div>
     </div>
@@ -939,6 +946,8 @@
           <button data-cue="firstWords" aria-pressed="false" data-i18n="cueFirstWords">First words</button>
           <button data-cue="keyWords" aria-pressed="false" data-i18n="cueKeyWords">Key words</button>
           <button data-cue="scrambled" aria-pressed="false" data-i18n="cueScrambled" data-i18n-title="ttScrambled" title="Put the block's phrases back in order">Scrambled</button>
+          <button data-cue="own" hidden aria-pressed="false" data-i18n="cueOwn">Test</button>
+          <button id="cueLetters" hidden aria-pressed="true" class="active" data-i18n="cueLetters">Punctuation and capitals</button>
           <button id="cueExtras" hidden aria-pressed="false" data-i18n="cueExtras" data-i18n-title="ttExtras" title="Adds a few phrases from elsewhere in the text that don't belong in this block.">Extra phrases</button>
           <button id="btnReshuffle" hidden data-i18n="reshuffle" data-i18n-title="ttReshuffle" title="A new arrangement, so you learn the text, not the order of the cues">↻ Reshuffle</button>
           <span class="cue-levels" id="cueLevels" role="group" aria-labelledby="cueLevelLegend" hidden>
@@ -983,6 +992,7 @@
           </div>
         </div>
         <div class="btnrow">
+          <button id="btnSetup" data-i18n="setupBtn" data-i18n-title="ttSetup" title="Back to the setup: the text, split and cue as they are">← Setup</button>
           <button id="btnRetry" data-i18n="retry" data-i18n-title="ttRetry" title="Clear and retry this block (Ctrl+Alt+R)">Retry</button>
           <button id="btnPrev" data-i18n="prev" data-i18n-title="ttPrev" title="Previous block (Ctrl+Alt+P)">← Previous</button>
           <button id="btnNext" data-i18n="next" data-i18n-title="ttNext" title="Score this block and advance (Enter, or Ctrl+Alt+N)">Next →</button>
@@ -1055,6 +1065,15 @@
     <div class="btnrow">
       <button id="btnDoFire" class="primary" autofocus data-i18n="fireGo">Burn it</button>
       <button id="btnCancelFire" data-i18n="cancel">Cancel</button>
+    </div>
+  </dialog>
+
+  <dialog id="dlgSetup" class="dlg">
+    <h2 data-i18n="setupT">Back to the setup?</h2>
+    <p class="hint" style="margin:0 0 12px;" data-i18n="setupBody">Your typing here is dropped. The text, split and cue stay.</p>
+    <div class="btnrow">
+      <button id="btnDoSetup" class="primary" autofocus data-i18n="setupGo">Back to setup</button>
+      <button id="btnCancelSetup" data-i18n="cancel">Cancel</button>
     </div>
   </dialog>
 
@@ -1220,7 +1239,7 @@
 /* Single source of truth for the app version at runtime; also declared in the
    header comment and the app-version meta above, and mirrored by sw.js's
    CACHE_VERSION — bump all four together when releasing. */
-const APP_VERSION = '6.3.0';
+const APP_VERSION = '6.4.0';
 const byId = (id) => document.getElementById(id);
 
 /* MODULE MAP — search "---------- <name>" to jump to a section:
@@ -1249,7 +1268,7 @@ const byId = (id) => document.getElementById(id);
 const state = {
   chunks: [],
   prompts: [],   // same length as chunks: optional cue shown for each block ('' = none)
-  splitMode: 'lines', // 'lines' | 'sentences' | 'verse' | 'qa'
+  splitMode: 'lines', // 'lines' | 'sentences' | 'verse' | 'qa' | 'numbered'
   results: [],   // same length as chunks: null | {typed, accuracy, caseErr, punctErr, subErr, extraCount, omittedCount, targetLen, correctCount}
   drafts: [],    // same length as chunks: whatever is currently typed for that line, committed or not
   railCells: [], // cached rail cell DOM nodes (avoids repeated getElementById)
@@ -1313,7 +1332,7 @@ function splitLines(text){
 }
 
 /* ====================== splitting (generated from the full app's core/src/engine/split.ts; held by tiny_e2e/parity.spec.ts) ====================== */
-const { splitSentences, splitVerse, splitQA } = (() => {
+const { splitSentences, splitVerse, splitQA, splitNumbered } = (() => {
 const collapse = (s) => s.replace(/\s+/g, " ").trim();
 /** The person's own mark: a backtick and a number. */
 const TICK_RE = new RegExp(`\`\\s*(\\p{Nd}{1,4})[.)\\]:]?`, "gu");
@@ -1551,6 +1570,143 @@ function splitVerse(source) {
         return text.split(/\n[ \t]*\n/).flatMap((x) => (x.trim() ? [{ prompt: "", answer: collapse(x) }] : []));
     return out.map((v) => ({ prompt: v.prompt, answer: collapse(v.answer) })).filter((v) => v.answer.length > 0);
 }
+/**
+ * Numbered (owner, 2026-11-18; `docs/proposals/numbered_lines.md`, the leans adopted): each line
+ * that starts with a list marker ("1.", "a.", "(c)", "12:", "bonus 1.", "§ 12", "#4", "Round 2 b.")
+ * becomes a block with the marker as its prompt, written as in the text without its closing dot or
+ * bracket. The marker must be followed by its punctuation, so "3.14 is pi" and "1999 was" stay plain
+ * text; bare numbers count only where lines count up ("1 one", "2 two"; "Step 1 …", "Step 2 …";
+ * owner, 2026-12-24). A line with no marker joins the block above, as a wrapped verse does; lines
+ * before the first marker are a block with no prompt. A letter or Roman numeral after a number
+ * carries its parent ("1a", "2a"); a marker that holds a word run ("bonus 1.") starts its own run. A
+ * bullet line ("- text") is a block with no prompt. A marker alone on a line takes the next line as
+ * its answer, as Questions and answers does. Inside a line, numbers or bracketed letters that count
+ * up split ("1. love 2. joy 3. peace"); one alone does not, so "…chapter 2. Then…" stays whole.
+ *
+ * The person's own marks come first (owner, 2026-12-24): with any "`1" in the text, it splits at those
+ * and nowhere else, so a long paragraph can be cut wherever they like.
+ */
+const ROMAN = "(?=[ivxl])(?:xl|l?x{0,3})(?:ix|iv|v?i{0,3})";
+const NUM_CORE = "\\p{Nd}{1,4}(?:\\.\\p{Nd}{1,4})*";
+const CLOSE = "[.)\\]:．、）：]";
+/** A marker at the very start of a line: up to three words (each starting with a letter, so a
+ * word never swallows a leading "1."), then a signed number (a sign carries the marker alone, so
+ * "#4 text" needs no dot), a number — with an optional trailing letter ("Round 2 b.") — or a
+ * Roman numeral or single letter; the bare kinds need their closing punctuation. */
+const MARKER_RE = new RegExp(`^((?:[A-Za-zÀ-ÿ]\\S*\\s+){0,3}(?:(?:[#§]\\s*|No\\.?\\s+)${NUM_CORE}(?:\\s+[A-Za-z])?|[(\\[]?${NUM_CORE}(?:\\s+[A-Za-z])?${CLOSE}+|[(\\[]?(?:${ROMAN}|[A-Za-z])${CLOSE}+))(?=\\s|$)`, "iu");
+/** "1.Love", "1)Love", "1、愛": no space after the marker, a letter next. */
+const GLUED_RE = new RegExp(`^([(\\[]?\\p{Nd}{1,3}${CLOSE})(?=["'(]?\\p{L})`, "u");
+const BULLET_RE = /^[-•*](?=\s)/;
+/** Numbers and bracketed letters inside a line that may be markers. */
+const NUM_SPOT = new RegExp(`(^|\\s)[(\\[]?(\\p{Nd}{1,3})(?:[.)\\]．、）]+(?=\\s|$)|[.)\\]．、）](?=["'(]?\\p{L}))`, "gmu");
+const LETTER_SPOT = /(^|\s)\(?([a-z])\)(?=\s)/gm;
+function readMarker(line) {
+    const m = line.match(MARKER_RE) ?? line.match(GLUED_RE);
+    if (!m)
+        return null;
+    // As written, without the closing dot or bracket (or a wrapping paren).
+    const whole = m[1]
+        .replace(/\s+/g, " ")
+        .trim()
+        .replace(/^[([]/, "")
+        .replace(new RegExp(`${CLOSE}+$`), "");
+    const rest = line.slice(m[0].length).trim();
+    const letter = whole.match(new RegExp(`(?:\\s|^)([A-Za-z])$`));
+    const head = letter ? whole.slice(0, -2) : whole;
+    if (!head)
+        return { prompt: letter[1], parent: null, child: letter[1], rest };
+    // Any head that ends in a number ("1", "1.2", "bonus 1", "Round 2", "#4", "No. 5") starts a run;
+    // letters that follow nest under it ("1a", "bonus 1a"). A Roman numeral or single letter alone
+    // does not (owner, 2026-11-18).
+    const hasNum = new RegExp(`(?:^|\\s)${NUM_CORE}$`, "u").test(head);
+    const isRoman = new RegExp(`^${ROMAN}$`, "i").test(head);
+    return {
+        prompt: whole,
+        parent: hasNum ? head : null,
+        child: !hasNum && (isRoman || /^[A-Za-z]$/.test(head)) ? head : null,
+        rest,
+    };
+}
+/** Lines that start with a bare number which counts up from the line before's, or the same words and one ("Step 1", "Step 2"): their dot is put in. */
+function closeBare(lines) {
+    const bare = lines.map((l) => /^((?:\p{L}+\s)?(?:\p{Nd}{1,3}\.)*)(\p{Nd}{1,3})(?:\s+-)?(?=\s+\S)/u.exec(l));
+    const marked = bare.flatMap((m, i) => (m ? [{ i, m, head: m[1], n: valueOf(m[2]) }] : []));
+    const ok = new Set();
+    marked.forEach((x, k) => {
+        const next = marked.slice(k + 1).find((y) => y.head === x.head);
+        if (next?.n !== x.n + 1 || (x.n !== 1 && !ok.has(x.i) && marked.filter((y) => y.head === x.head).length < 3))
+            return;
+        ok.add(x.i).add(next.i);
+    });
+    return lines.map((l, i) => (ok.has(i) ? `${bare[i][1]}${bare[i][2]}. ${l.slice(bare[i][0].length).trim()}` : l));
+}
+/** Markers that are more likely the text's own words: a year or a phrase before a number, a letter that begins no list. */
+function doubtful(m, all) {
+    const words = /^(\p{L}.*\s)(?:[#§]\s*)?\p{Nd}[\p{Nd}.]*(?:\s[A-Za-z])?$/u.exec(m.prompt);
+    if (words) {
+        if (/\p{Nd}{4}/u.test(m.prompt))
+            return true;
+        return words[1].trim().includes(" ") && all.filter((x) => x.prompt.startsWith(words[1])).length < 2;
+    }
+    if (!m.child)
+        return !/\p{Nd}/u.test(m.prompt); // words and a letter, no number at all
+    return !/^[ai]$/i.test(m.child) && all.filter((x) => x.child).length < 2;
+}
+function splitNumbered(source) {
+    let text = normalizeText(source);
+    const ticks = [...text.matchAll(TICK_RE)];
+    if (ticks.length)
+        return [
+            { prompt: "", answer: collapse(text.slice(0, ticks[0].index)) },
+            ...ticks.map((m, i) => ({ prompt: m[1], answer: collapse(text.slice(m.index + m[0].length, ticks[i + 1]?.index)) })),
+        ].filter((b) => b.answer.length > 0);
+    text = unbold(text).replace(/[\u2460-\u2473]/g, (c) => `\n${c.charCodeAt(0) - 0x245f}. `);
+    text = breakRuns(text, NUM_SPOT, () => true);
+    // Letters count up as numbers do: a), b), c).
+    const letters = [...text.matchAll(LETTER_SPOT)];
+    const from = letters.findIndex((m, i) => m[2] === "a" && letters[i + 1]?.[2] === "b" && letters[i + 2]?.[2] === "c");
+    if (from >= 0) {
+        let end = from;
+        while (letters[end + 1]?.[2]?.charCodeAt(0) === letters[end][2].charCodeAt(0) + 1)
+            end++;
+        for (const m of letters.slice(from, end + 1).reverse())
+            text = text.slice(0, m.index) + "\n" + text.slice(m.index).trimStart();
+    }
+    const lines = closeBare(text
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean));
+    const markers = lines.map((l) => (BULLET_RE.test(l) ? null : readMarker(l)));
+    const all = markers.filter((m) => m !== null);
+    const out = [];
+    let cur = null;
+    let parent = null;
+    lines.forEach((line, i) => {
+        const marker = markers[i] && !doubtful(markers[i], all) ? markers[i] : null;
+        if (marker) {
+            if (cur)
+                out.push(cur);
+            if (marker.parent)
+                parent = marker.parent;
+            cur = { prompt: marker.child && parent ? parent + marker.child : marker.prompt, answer: marker.rest };
+        }
+        else if (BULLET_RE.test(line)) {
+            if (cur)
+                out.push(cur);
+            cur = { prompt: "", answer: line.slice(1).trim() };
+        }
+        else if (cur) {
+            // A marker alone on its line takes the next line as its answer, as Questions and answers does.
+            cur.answer += " " + line;
+        }
+        else {
+            cur = { prompt: "", answer: line };
+        }
+    });
+    if (cur)
+        out.push(cur);
+    return out.map((v) => ({ prompt: v.prompt, answer: collapse(v.answer) })).filter((v) => v.answer.length > 0);
+}
 // Question and answer words in the app's languages, longest first so "答え" wins over "答".
 const Q_WORDS = "questions?|ques|pregunta|frage|domanda|pergunta|вопрос|питання|soru|प्रश्न|질문|問題|问题|質問|问|問|سوال|پرسش|السؤال|سؤال|שאלה|প্রশ্ন|கேள்வி|ప్రశ్న|คำถาม|հարց|კითხვა|ጥያቄ|ερώτηση";
 const A_WORDS = "answers?|ans|réponse|reponse|respuesta|antwort|risposta|resposta|ответ|відповідь|cevap|yanıt|उत्तर|답변|답|答え|回答|答|پاسخ|الجواب|جواب|الإجابة|إجابة|תשובה|উত্তর|பதில்|సమాధానం|คำตอบ|պատասխան|პასუხი|መልስ|απάντηση";
@@ -1754,7 +1910,7 @@ function scanQA(text, bareQuestions) {
     }
     return out.filter((x) => x.answer.length > 0);
 }
-return { splitSentences, splitVerse, splitQA };
+return { splitSentences, splitVerse, splitQA, splitNumbered };
 })();
 
 // Parse the editable chunk box into {prompt, answer} blocks. One block per line;
@@ -2623,7 +2779,7 @@ const modeVerse = document.getElementById('modeVerse');
 const modeQA = document.getElementById('modeQA');
 const splitHint = document.getElementById('splitHint');
 
-const MODE_BTNS = { lines: modeLine, sentences: modeSentence, verse: modeVerse, qa: modeQA };
+const MODE_BTNS = { lines: modeLine, sentences: modeSentence, verse: modeVerse, qa: modeQA, numbered: document.getElementById('modeNumbered') };
 function modeHint(mode){
   // resolves through t() so it follows the chosen language; keys fall back to
   // English when a locale hasn't translated the longer hint prose yet
@@ -2633,6 +2789,7 @@ function setActiveMode(mode){
   state.splitMode = mode;
   Object.values(MODE_BTNS).forEach(b => b.classList.remove('active'));
   MODE_BTNS[mode].classList.add('active');
+  splitHint.dataset.i18n = 'hint_' + mode; // a language change stamps it again
   splitHint.textContent = modeHint(mode);
   document.getElementById('sentenceOpts').hidden = mode !== 'sentences';
 }
@@ -2649,6 +2806,7 @@ const SPLIT_MODES = {
   sentences: { split: (src) => splitSentences(src, state.sentenceOpts), render: (parts) => parts.join('\n') },
   verse:     { split: splitVerse,     render: pairsToChunkText },
   qa:        { split: splitQA,        render: pairsToChunkText },
+  numbered:  { split: splitNumbered,  render: pairsToChunkText },
 };
 function splitToChunkText(mode, source){
   const m = SPLIT_MODES[mode] || SPLIT_MODES.lines;
@@ -2698,8 +2856,10 @@ document.addEventListener('input', (e) => {
   box.setSelectionRange(after.caret, after.caret);
 }, true);
 function updateChunkCount(){
-  if(reading) showReading();
+  if(reading || choosing) showReading();
   const blocks = parseChunkLines(chunkText.value);
+  byId('btnReverse').hidden = !blocks.some(b => isQuestion(b.prompt));
+  pressed(byId('btnReverse'), state.reverse);
   const n = blocks.length;
   let line = n + ' ' + (n===1 ? t('blockOne') : t('blockMany'));
   if(n && settings.estimate){
@@ -2717,12 +2877,17 @@ function showScreen(name){
   for(const s of SCREENS) document.getElementById(s).classList.toggle('hidden', s !== name);
 }
 
+const isQuestion = (prompt) => /[?？؟፧]/.test(prompt);
 function beginPractice(){
-  const blocks = parseChunkLines(chunkText.value);
+  let blocks = parseChunkLines(chunkText.value);
   if(blocks.length === 0){ chunkText.focus(); return; }
   const limitRaw = parseFloat(document.getElementById('timeLimit').value);
   state.timeLimitSec = (isFinite(limitRaw) && limitRaw > 0) ? Math.round(limitRaw * 60) : 0;
+  // Answer → question: the answer shows as the cue, and the question is typed.
+  if(state.reverse) blocks = blocks.map(b => isQuestion(b.prompt) ? { prompt: b.answer, answer: b.prompt } : b);
   state.chunks = blocks.map(b => b.answer);
+  if(state.cueMode === 'own' && !state.chunks.some(c => ownWords(c).length)) state.cueMode = 'none';
+  syncCueButtons();
   state.prompts = blocks.map(b => b.prompt || '');
   state.results = new Array(blocks.length).fill(null);
   state.drafts = new Array(blocks.length).fill('');
@@ -2747,15 +2912,39 @@ function beginPractice(){
 }
 document.getElementById('btnBegin').addEventListener('click', beginPractice);
 /* The blocks large and green, as practice shows them, to look over before starting (owner, 2026-12-24). */
-let reading = false;
-function showReading(){
-  const blocks = reading ? parseChunkLines(chunkText.value) : [];
-  byId('btnRead').classList.toggle('active', reading);
-  byId('btnRead').setAttribute('aria-pressed', String(reading));
-  byId('readList').hidden = !blocks.length;
-  byId('readList').innerHTML = blocks.map(b => `<li dir="${dirOf(b.answer)}">${b.prompt ? `<span class="cue-num">${escapeProse(b.prompt)}</span> ` : ''}${escapeProse(b.answer)}</li>`).join('');
+let reading = false, choosing = false; // choosing: the same list, each word a button that hides it in the person's own test
+state.reverse = false;
+function pressed(btn, on){ btn.classList.toggle('active', on); btn.setAttribute('aria-pressed', String(on)); }
+function wordButtons(text){
+  const hidden = new Set(ownWords(text));
+  let html = '', at = 0;
+  for(const { start, word } of cueTokens(text)){
+    const from = word.search(/[\p{L}\p{N}]/u), core = from < 0 ? 0 : word.slice(from).replace(/[^\p{L}\p{M}\p{N}]+$/u, '').length;
+    if(!core) continue;
+    html += escapeProse(text.slice(at, start + from)) + `<button class="own-word" data-at="${start}" aria-pressed="${hidden.has(start)}">${escapeProse(word.slice(from, from + core))}</button>`;
+    at = start + from + core;
+  }
+  return html + escapeProse(text.slice(at));
 }
-byId('btnRead').addEventListener('click', () => { reading = !reading; showReading(); });
+function showReading(){
+  const blocks = reading || choosing ? parseChunkLines(chunkText.value) : [];
+  pressed(byId('btnRead'), reading);
+  pressed(byId('btnOwn'), choosing);
+  byId('ownHint').hidden = !choosing || !blocks.length;
+  byId('readList').hidden = !blocks.length;
+  byId('readList').innerHTML = blocks.map(b => `<li dir="${dirOf(b.answer)}">${b.prompt ? `<span class="cue-num">${escapeProse(b.prompt)}</span> ` : ''}<span class="read-text">${choosing ? wordButtons(b.answer) : escapeProse(b.answer)}</span></li>`).join('');
+}
+byId('btnRead').addEventListener('click', () => { reading = !reading; choosing = false; showReading(); });
+byId('btnOwn').addEventListener('click', () => { choosing = !choosing; reading = false; showReading(); });
+byId('readList').addEventListener('click', (e) => {
+  const b = e.target.closest('.own-word');
+  if(!b) return;
+  const text = b.parentElement.textContent, at = Number(b.dataset.at), was = ownWords(text);
+  state.own[text] = was.includes(at) ? was.filter(x => x !== at) : [...was, at];
+  b.setAttribute('aria-pressed', String(!was.includes(at)));
+  state.cueMode = 'own'; // Begin practises the test; it falls back to no cue when nothing is hidden
+});
+byId('btnReverse').addEventListener('click', () => { state.reverse = !state.reverse; pressed(byId('btnReverse'), state.reverse); });
 
 function formatDuration(ms){
   const totalSec = Math.max(0, Math.floor(ms / 1000));
@@ -3069,7 +3258,7 @@ function cueTokens(text){
   }
   return out;
 }
-function cueFor(text, mode, level, seed, split, stop = CUE_FILLER_EN){
+function cueFor(text, mode, level, seed, split, stop = CUE_FILLER_EN, plain = false){
   const out = new Array(text.length).fill(null);
   if(mode === 'none' || mode === 'scrambled') return out;
   const tokens = cueTokens(text);
@@ -3081,7 +3270,7 @@ function cueFor(text, mode, level, seed, split, stop = CUE_FILLER_EN){
       for(const letter of lettersOf(word)){
         // The whole letter: a base with its vowel sign or accent, not the base alone.
         const mine = first && cueIsWordChar(letter[0]);
-        for(let j = 0; j < letter.length; j++) if(mine || cueIsPunct(letter[j])) out[k + j] = letter[j];
+        for(let j = 0; j < letter.length; j++) if(mine) out[k + j] = plain ? letter[j].toLowerCase() : letter[j]; else if(!plain && cueIsPunct(letter[j])) out[k + j] = letter[j];
         if(mine) first = false;
         k += letter.length;
       }
@@ -3091,7 +3280,7 @@ function cueFor(text, mode, level, seed, split, stop = CUE_FILLER_EN){
   if(mode === 'firstWords'){
     // The first word of each sentence (of each verse or answer), with the filler
     // words before it, so "A great" shows, never "A" alone.
-    const perBlock = split === 'verse' || split === 'qa';
+    const perBlock = split === 'verse' || split === 'qa' || split === 'numbered';
     let showing = true;
     tokens.forEach(({ start, word }, i) => {
       if(showing){
@@ -3134,7 +3323,20 @@ function cueFor(text, mode, level, seed, split, stop = CUE_FILLER_EN){
 }
 function cueForBlock(i){
   if(state.cueMode === 'none' || !state.chunks || state.chunks[i] == null) return null;
-  return cueFor(state.chunks[i], state.cueMode, state.cueLevel, state.cueSeed + i, state.splitMode, state.filler || CUE_FILLER_EN);
+  if(state.cueMode === 'own') return ownCue(state.chunks[i]);
+  return cueFor(state.chunks[i], state.cueMode, state.cueLevel, state.cueSeed + i, state.splitMode, state.filler || CUE_FILLER_EN, state.cuePlain);
+}
+/* The person's own test: the words they chose to hide in the setup, kept by the block's text (where each word
+   starts), so another split or an edited block leaves the rest. A block with none chosen has no cue. */
+state.own = {};
+state.cuePlain = false;
+const ownWords = (text) => Object.hasOwn(state.own, text) ? state.own[text] : [];
+function ownCue(text){
+  const hidden = new Set(ownWords(text));
+  if(!hidden.size) return null;
+  const out = new Array(text.length).fill(null);
+  for(const { start, word } of cueTokens(text)) for(let k = 0; k < word.length; k++) if(!hidden.has(start) || !cueIsWordChar(word[k])) out[start + k] = word[k];
+  return out;
 }
 // The cue the line above shows. With word bubbles a gap also takes the small words before it
 // ("me beside still waters"), so the line hides those too and matches the bubble line below.
@@ -3158,6 +3360,7 @@ document.getElementById('cueModes').addEventListener('click', (e) => {
   if(b.dataset.cue) state.cueMode = b.dataset.cue;
   else if(b.dataset.level) state.cueLevel = b.dataset.level;
   else if(b.id === 'cueBubbles') state.cueBubbles = !state.cueBubbles;
+  else if(b.id === 'cueLetters') state.cuePlain = !state.cuePlain;
   else if(b.id === 'cueExtras') state.cueExtras = !state.cueExtras;
   else if(b.id === 'btnReshuffle') state.cueSeed = (Math.random() * 2147483647 >>> 0) || 1;
   else return;
@@ -3181,7 +3384,12 @@ function syncCueButtons(){
   xb.classList.toggle('active', !!state.cueExtras);
   xb.setAttribute('aria-pressed', String(!!state.cueExtras));
   xb.hidden = state.cueMode !== 'scrambled';
-  document.getElementById('cueLevels').hidden = state.cueMode !== 'keyWords';
+  byId('cueLetters').hidden = state.cueMode !== 'firstLetters';
+  byId('cueLetters').classList.toggle('active', !state.cuePlain);
+  byId('cueLetters').setAttribute('aria-pressed', String(!state.cuePlain));
+  document.querySelector('#cueModes [data-cue="own"]').hidden = !state.chunks.some(c => ownWords(c).length);
+  document.getElementById('cueLevels').hidden = state.cueMode !== 'keyWords' && state.cueMode !== 'own';
+  for(const el of document.querySelectorAll('#cueLevelLegend, #cueLevels [data-level]')) el.hidden = state.cueMode === 'own'; // the bubbles alone
   // Reshuffle where the arrangement is random: the key words hidden, the phrases scrambled.
   byId('btnReshuffle').hidden = state.cueMode !== 'keyWords' && state.cueMode !== 'scrambled';
 }
@@ -4132,14 +4340,15 @@ state.bubbles = [];
 let selGap = null;
 let _bubbleCache = { key: '', set: null };
 const bubblePanel = byId('bubblePanel'), bubbleLine = byId('bubbleLine'), bubbleTray = byId('bubbleTray'), bubbleSr = byId('bubbleSr');
-function bubbleMode(){ return state.cueMode === 'scrambled' || (state.cueMode === 'keyWords' && !!state.cueBubbles); }
-const bubbleKey = (i) => [state.cueMode, state.cueLevel, state.cueSeed, i, state.chunks[i], !!state.cueExtras].join('\u0001');
+function bubbleMode(){ return state.cueMode === 'scrambled' || (!!state.cueBubbles && (state.cueMode === 'keyWords' || (state.cueMode === 'own' && ownWords(state.chunks[state.index] || '').length > 0))); }
+const bubbleKey = (i) => [state.cueMode, state.cueLevel, state.cueSeed, i, state.chunks[i], !!state.cueExtras, state.cueMode === 'own' ? ownWords(state.chunks[i]) : ''].join('\u0001');
 function currentBubbleSet(){
   const i = state.index, key = bubbleKey(i);
   if(_bubbleCache.key !== key){
     const answer = state.chunks[i];
     _bubbleCache = { key, set: state.cueMode === 'scrambled'
       ? scrambleSet(answer, state.cueSeed + i, state.cueExtras ? state.chunks.join('\n') : undefined)
+      : state.cueMode === 'own' ? bubbleSet(answer, cueForBlock(i), state.chunks.join('\n'), state.cueSeed + i, new Set()) // the chosen words, no more
       : bubbleSet(answer, cueForBlock(i), state.chunks.join('\n'), state.cueSeed + i, state.filler || CUE_FILLER_EN, state.cueLevel) };
   }
   return _bubbleCache.set;
@@ -4434,7 +4643,7 @@ byId('btnDoFire').addEventListener('click', () => {
    Kept in sessionStorage: a refresh or a service-worker update restores it, and closing the
    tab still clears it, so the privacy line stays true word for word (owner, 2026-11-19). */
 const SESSION_KEY = 'verbatim-session';
-const SESSION_FIELDS = ['splitMode', 'sentenceOpts', 'cueMode', 'cueLevel', 'cueSeed', 'cueBubbles', 'cueExtras', 'chunks', 'prompts', 'results',
+const SESSION_FIELDS = ['splitMode', 'sentenceOpts', 'cueMode', 'cueLevel', 'cueSeed', 'cueBubbles', 'cueExtras', 'cuePlain', 'own', 'reverse', 'chunks', 'prompts', 'results',
   'drafts', 'peeks', 'bubbles', 'stumbles', 'lineTimes', 'lineRecords', 'lineBests', 'index', 'startTime', 'endTime', 'afkMs', 'lastInputTime', 'timeLimitSec', 'revealPending', 'boxHidden', 'diffMode', 'typeMode'];
 function saveSession(){
   if(burning) return;
@@ -4589,6 +4798,10 @@ function restartSession(){
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 document.getElementById('btnRestart').addEventListener('click', restartSession);
+// Back to the setup in the middle of a practice; asks first if anything was typed.
+byId('btnSetup').addEventListener('click', () => state.drafts.some(d => d && d.trim()) ? byId('dlgSetup').showModal() : restartSession());
+byId('btnCancelSetup').addEventListener('click', () => byId('dlgSetup').close());
+byId('btnDoSetup').addEventListener('click', () => { byId('dlgSetup').close(); restartSession(); });
 
 function exportTimestampSlug(){
   // yyyyMMdd-HH.mm, e.g. 20260627-21.23 — used in the downloaded file's name.
@@ -5277,7 +5490,7 @@ function pngChunk(bytes, type){
   return null;
 }
 // An open card from the full app, as a share payload; null when it is not one Verbatim makes.
-const FULL_SPLIT = { lines: 'lines', sentences: 'sentences', verses: 'verse', qa: 'qa', numbered: 'lines' };
+const FULL_SPLIT = { lines: 'lines', sentences: 'sentences', verses: 'verse', qa: 'qa', numbered: 'numbered' };
 function openCardPayload(body){
   const c = JSON.parse(td.decode(body));
   if(!c || c.v !== 1 || typeof c.text !== 'string' || !c.text.trim() || c.expires != null || c.keep !== 'may-keep') return null;
@@ -5688,6 +5901,7 @@ byId('btnInstallCheck').addEventListener('click', runInstallCheck);
    'verbatim-lang'; first visit auto-detects from the browser's language. */
 const LANGS = {
   'en':    { label:'English (US)', short:'EN', d:{
+    /* 6.4.0 (2026-12-24), from the full app */ modeNumbered:"Numbered", hint_numbered:"List markers (1., a., bonus 1.) become cues. To cut a paragraph yourself, type `1 `2 `3 where each part starts.", cueReverse:"Answer → question", cueLetters:"Punctuation and capitals", setupBtn:"← Setup", ttSetup:"Back to the setup: the text, split and cue as they are", setupT:"Back to the setup?", setupBody:"Your typing here is dropped. The text, split and cue stay.", setupGo:"Back to setup", ownMake:"Add a test", ownHint:"Click a word to hide it in the test; click it again to show it.", cueOwn:"Test",
     /* 6.3.0, practice (2026-12-24) */ setStumbles:"Wrong guesses lower the grade", setStumblesHint:"The first wrong guess at a word costs half of that word, each further one half of what is left, even when you put it right. Typing slips never count.", setStrictReveal:"Strict reveal", setStrictRevealHint:"The text hides again after 2 seconds, and the block is erased, so you start it over.", setThreeStrikes:"Start over after 3 misses", setThreeStrikesHint:"The block is erased when the same word goes wrong three times in a row.", revealErased:"The text was shown. Start the block again.", threeErased:"Wrong three times in a row. Start the block again.", heatTitle:"Where you stumbled", heatHint:"The stronger the color, the more wrong guesses.", stBefore:"Accuracy before wrong guesses", lineTime:"line time:", lineBest:"best {t}", newBest:"new best", lineTimeTip:"Starts with the first letter. Erase the line to start it again. The best counts a whole line with no mistake, typed without seeing the text.", thTime:"Time", thBest:"Best", readBlocks:"Read the blocks",
     /* 6.3.0 (2026-12-24) */ offReady:"Saved on this device: it opens without internet, and connects only when you check for a new version.", offNotYet:"Not saved on this device yet. Stay connected for a moment, then look here again.", updCheck:"Check for a new version", updNone:"You have the newest version.", updFail:"No connection. Nothing was changed.", instOnce:"On an iPhone or iPad, open Verbatim once from its new icon while connected: the icon keeps a copy of its own.",
     /* 6.0.0 (2026-11-20), unchecked */ whatsNewLabel:"new in Verbatim 6", whatsNewBody:"The library is gone: a web page cannot truly protect what it stores, so this version keeps nothing once the tab is closed. To keep your texts, use the full Verbatim app. New here: word bubbles, scrambled phrases, Reshuffle, 🔥 to burn a session, a refresh that keeps your session, and ⚙ Settings.", bubUndone:"Last move undone", bubFirstRight:"first time right {n}%",
@@ -5973,7 +6187,6 @@ const LANGS = {
     fmtQ2:'right after it in Q & A mode.',
     fmtMulti1:'Multi-part numbering like',
     fmtMulti2:'carries through to both the question and the answer, for example:',
-    fmtNote:'Other formats like "1.", "(1)", or "[1]" aren\'t recognized — sticking to the markers above keeps the split predictable.',
     scTitle:'Keyboard shortcuts',
     scEnter:'score & next block',
     scNext:'next block',
@@ -6023,6 +6236,7 @@ const LANGS = {
   'en-GB': { label:'English (UK)', short:'EN·GB', base:'en', d:{
     /* round 2 (2026-11-20), unchecked until a native reader reads them */ ttRestart:"Back to the start with the same text, to practise it another way", againLbl:"Practise this again, another way:",} },
   'zh-Hans': { label:'简体中文', short:'中文', d:{
+    /* 6.4.0 (2026-12-24), from the full app */ modeNumbered:"编号列表", hint_numbered:"列表标记（1., a., bonus 1.）会成为提示。若想自己切分段落，请在每一部分的开头输入 `1 `2 `3。", cueReverse:"答案 → 问题", cueLetters:"标点和大小写", setupBtn:"← 设置", ttSetup:"返回设置：原文、拆分方式和提示保持原样。", setupT:"返回设置？", setupBody:"这里的输入会被丢弃。原文、拆分方式和提示会保留。", setupGo:"返回设置", ownMake:"添加测验", ownHint:"点击一个单词即可在测试中隐藏它；再点一次即可显示。", cueOwn:"测验",
     /* 6.3.0, practice (2026-12-24), unchecked until a native reader reads them */ setStumbles:"猜错会降低评分", setStumblesHint:"第一次猜错某个词，扣掉该词的一半；之后每再错一次，扣掉剩下部分的一半，即使最后改对也照扣。打字的小失误从不计入。", setStrictReveal:"严格显示", setStrictRevealHint:"原文会在 2 秒后再次隐藏，并且段落会被清空，你需要从头重新开始。", setThreeStrikes:"错三次就重来", setThreeStrikesHint:"同一个词连续错三次时，段落会被清空。", revealErased:"原文已显示。请从头重新开始这一段。", threeErased:"同一个词连续错三次。请从头重新开始这一段。", heatTitle:"你卡住的地方", heatHint:"颜色越深，猜错的次数越多。", stBefore:"扣分前的准确率", lineTime:"本行用时：", lineBest:"最佳时间 {t}", newBest:"新纪录", lineTimeTip:"从输入第一个字母开始计时。清空这一行即可重新计时。最佳时间只统计整行没有错误、输入时没有看原文的成绩。", thTime:"用时", thBest:"最佳", readBlocks:"阅读各块",
     /* 6.3.0 (2026-12-24), unchecked until a native reader reads them */ offReady:"已保存在此设备上：无网络也能打开，只有你检查新版本时才会联网。", offNotYet:"尚未保存在此设备上。请保持联网片刻，然后再回来看看。", updCheck:"检查新版本", updNone:"你已是最新版本。", updFail:"无法连接。未做任何更改。", instOnce:"在 iPhone 或 iPad 上，请在联网时从新图标打开一次 Verbatim：图标会保存一份它自己的副本。",
     /* 6.0.0 (2026-11-20), unchecked */ whatsNewLabel:"Verbatim 6 新内容", whatsNewBody:"书库已移除：网页无法真正保护它存储的内容，所以此版本在关闭标签页后不保留任何东西。要保存文本，请使用完整版 Verbatim。新增：词语气泡、打乱短语、重新打乱、🔥 烧掉练习、刷新保留练习，以及 ⚙ 设置。", bubUndone:"已撤销上一步", bubFirstRight:"首次即对 {n}%",
@@ -6252,7 +6466,6 @@ const LANGS = {
     fmtQ2:'在“问答”模式中用于紧接其后的答案。',
     fmtMulti1:'多段编号，如',
     fmtMulti2:'会同时保留在问题和答案中，例如：',
-    fmtNote:'其他格式如“1.”“(1)”或“[1]”不会被识别——坚持使用以上标记可让拆分结果可预测。',
     scTitle:'键盘快捷键',
     scEnter:'评分并进入下一块',
     scNext:'下一块',
@@ -6355,7 +6568,364 @@ const LANGS = {
     sharedPassage:'收到的段落', practiceNow:'立即练习', dismiss:'关闭',
     howInstall:'如何安装？',
   }},
+  'zh-Hant': { label:'繁體中文', short:'繁', d:{ /* 6.4.0 (2026-12-24): from zh-Hans by the Mac's converter and a list of Taiwan's words, unchecked until a native reader reads them */
+    modeNumbered:"編號列表",
+    hint_numbered:"列表標記（1., a., bonus 1.）會成為提示。若想自己切分段落，請在每一部分的開頭輸入 `1 `2 `3。",
+    cueReverse:"答案 → 問題",
+    cueLetters:"標點和大小寫",
+    setupBtn:"← 設定",
+    ttSetup:"返回設定：原文、拆分方式和提示保持原樣。",
+    setupT:"返回設定？",
+    setupBody:"這裡的輸入會被捨棄。原文、拆分方式和提示會保留。",
+    setupGo:"返回設定",
+    ownMake:"新增測驗",
+    ownHint:"點選一個單字即可在測驗中隱藏它；再點一次即可顯示。",
+    cueOwn:"測驗",
+    setStumbles:"猜錯會降低評分",
+    setStumblesHint:"第一次猜錯某個詞，扣掉該詞的一半；之後每再錯一次，扣掉剩下部分的一半，即使最後改對也照扣。打字的小失誤從不計入。",
+    setStrictReveal:"嚴格顯示",
+    setStrictRevealHint:"原文會在 2 秒後再次隱藏，並且段落會被清空，你需要從頭重新開始。",
+    setThreeStrikes:"錯三次就重來",
+    setThreeStrikesHint:"同一個詞連續錯三次時，段落會被清空。",
+    revealErased:"原文已顯示。請從頭重新開始這一段。",
+    threeErased:"同一個詞連續錯三次。請從頭重新開始這一段。",
+    heatTitle:"你卡住的地方",
+    heatHint:"顏色越深，猜錯的次數越多。",
+    stBefore:"扣分前的準確率",
+    lineTime:"本行用時：",
+    lineBest:"最佳時間 {t}",
+    newBest:"新紀錄",
+    lineTimeTip:"從輸入第一個字母開始計時。清空這一行即可重新計時。最佳時間只統計整行沒有錯誤、輸入時沒有看原文的成績。",
+    thTime:"用時",
+    thBest:"最佳",
+    readBlocks:"閱讀各塊",
+    offReady:"已儲存在此裝置上：沒有網路也能開啟，只有你檢查新版本時才會連線。",
+    offNotYet:"尚未儲存在此裝置上。請保持連線片刻，然後再回來看看。",
+    updCheck:"檢查新版本",
+    updNone:"你已是最新版本。",
+    updFail:"無法連接。未做任何更改。",
+    instOnce:"在 iPhone 或 iPad 上，請在連線時從新圖示開啟一次 Verbatim：圖示會儲存一份它自己的副本。",
+    whatsNewLabel:"Verbatim 6 新內容",
+    whatsNewBody:"書庫已移除：網頁無法真正保護它儲存的內容，所以此版本在關閉分頁後不保留任何東西。要儲存文字，請使用完整版 Verbatim。新增：詞語氣泡、打亂片語、重新打亂、🔥 燒掉練習、重新整理保留練習，以及 ⚙ 設定。",
+    bubUndone:"已復原上一步",
+    bubFirstRight:"首次即對 {n}%",
+    ttFire:"燒掉本次練習：清除此分頁中的文字、練習塊、進度、標記、計時和總結",
+    ttSettings:"設定",
+    ttTitleReset:"用同一段文字開始新的練習",
+    cueScrambled:"打亂片語",
+    ttScrambled:"把練習塊的片語按原順序放回",
+    reshuffle:"↻ 重新打亂",
+    ttReshuffle:"換一種排列，讓你記住文字，而不是提示的順序",
+    cueBubbles:"詞語氣泡",
+    ttBubbles:"把隱藏的詞當作氣泡放進去，而不是打出來",
+    ttBubbleHow:"先點一個空位，再點一個詞——或把詞拖到空位上。鍵盤：方向鍵沿一行移動，Tab 在句子和詞語之間切換，空白鍵或 Enter 放入。",
+    ttRestart:"用同一段文字回到開始，換一種方式練習",
+    againLbl:"換一種方式再練一次：",
+    againType:"打字",
+    fireT:"燒掉本次練習？",
+    fireBody:"這會清除此分頁中的一切：文字、練習塊、進度、標記、計時和總結。無法復原。",
+    fireGo:"燒掉",
+    settingsT:"設定",
+    setEstimate:"開始前顯示字數和大約用時",
+    setTextSize:"閱讀和輸入區域的文字大小",
+    sizeNormal:"標準",
+    estWords:"{n} 個詞",
+    estMinutes:"約 {n} 分鐘",
+    bubPlaced:"「{word}」已放入第 {i} 個空位",
+    bubBack:"「{word}」已放回詞語中；第 {i} 個空位為空",
+    bubChosen:"已選第 {i} 個空位",
+    bubGapRight:"第 {i}/{n} 個空位：{word}，正確",
+    bubGapWrong:"第 {i}/{n} 個空位：{word}，錯誤",
+    bubGapEmpty:"第 {i}/{n} 個空位，空",
+    oldLibLabel:"本裝置上的舊書庫",
+    oldLibBody:"舊版 Verbatim 儲存的書庫仍在此瀏覽器中：{n} 個項目，位於瀏覽器為 {site} 保留的儲存空間中（IndexedDB，「verbatim-db」）。Tiny Verbatim 不再顯示書庫。可匯出為文字，或下載備份並匯入完整版 Verbatim——匯入成功後再在這裡刪除。",
+    oldLibText:"匯出為文字",
+    oldLibBackup:"下載備份",
+    oldLibDelete:"從此瀏覽器刪除…",
+    oldLibDeleteCf:"從此瀏覽器刪除舊書庫（{n} 個項目）？請在備份已匯入其他地方後再刪除。無法復原。",
+    oldLibDeleted:"舊書庫已從此瀏覽器刪除。",
+    oldLibDeleteFail:"無法刪除——請關閉 Verbatim 的其他分頁後重試。",
+    oldLibFolder:"資料夾",
+    oldLibTags:"標籤",
+    oldLibLocked:"{n} 個加密項目不在此檔案中：它們只能在完整版 Verbatim 中用密碼開啟（請下載備份）。",
+    msgBackupFull:"這是書庫備份。Tiny Verbatim 已不再保留書庫——請匯入完整版 Verbatim。",
+    webInstallHint:"安裝 Verbatim，即可離線在獨立視窗中使用。",
+    instIntro:"安裝後 Verbatim 擁有自己的圖示和視窗，並可完全離線運行。無需 App Store，隱私不變。",
+    footPrivacyCard:"Verbatim 完全在你的瀏覽器中運行——絕不收集或傳送任何內容。關閉此分頁即清除本次練習；分享卡把文字藏在圖片本身裡。",
+    tourS6Lede:"重新整理會保留本次練習；關閉分頁則清除。不會向任何地方傳送任何內容。",
+    tourS6B1:"🔥 立即燒掉本次練習",
+    cueExtras:"多餘片語",
+    ttExtras:"加入幾句來自文字其他地方、不屬於這一段的片語。",
+    msgProtectedCard:"這張卡片用通關密語保護。請在完整版 Verbatim 應用程式中開啟。",
+    shareHintCard:"文字就藏在卡片本身裡——絕不經過伺服器。有效期只是開啟時核對的禮節性期限。",
+    ttShareCard:"以分享卡分享這些練習塊——文字絕不經過伺服器",
+    ttOpenShareCard:"開啟別人發給你的 Verbatim 分享卡（.png）",
+    cueLegend:"提示",
+    cueNone:"無提示",
+    cueFirstLetters:"首字母",
+    cueFirstWords:"首詞",
+    cueKeyWords:"關鍵詞",
+    cueLevel:"等級",
+    cueEasy:"簡單",
+    cueMedium:"中等",
+    cueHard:"困難",
+    scPeek:"短暫查看（Mac 上為 Cmd+/）",
+    peekedOnce:"查看過一次",
+    peekedN:"查看過 {n} 次",
+    sentSemi:"句子在 ; 處結束",
+    sentColon:"句子在 : 處結束",
+    cardBefore:"有效期至",
+    recallThis:"回憶這段",
+    tmLeft:"剩餘",
+    tmOver:"超時",
+    ttThemeDark:"切換到深色模式",
+    ttThemeLight:"切換到淺色模式",
+    icFileProto:"以本機檔案（file://）開啟——瀏覽器不會為本機檔案提供安裝。請透過 HTTP 提供，或使用線上網站。",
+    icSecure:"安全環境",
+    icNotSecure:"非安全環境——安裝需要 HTTPS（或 localhost）。",
+    icManifestOk:"manifest.json 可載入",
+    icManifestBad:"manifest.json 載入失敗——它是否與 index.html 一起上傳？",
+    icIconOk:"可訪問",
+    icIconBad:"缺失——請上傳 icons 資料夾。",
+    icSwOk:"Service worker 已註冊",
+    icSwNone:"尚未註冊 service worker——sw.js 是否已上傳？請重新整理一次後再檢查。",
+    icSwFail:"Service worker 檢查失敗：",
+    icSwUnsupported:"此瀏覽器不支援 service worker。",
+    icSignalYes:"瀏覽器已發出可安裝訊號——上方「立即安裝」可用。",
+    icSignalNo:"此瀏覽器（尚）未發出安裝訊號。Firefox 桌面版從不安裝 PWA；Chrome 在上述各項都符合後可能需要重新整理一次，其選單（⋮ → 將頁面安裝為應用程式…）即使沒有網址列圖示也可用。",
+    boxShow:"顯示",
+    boxHide:"隱藏",
+    msgCardDl:"分享卡已下載——請作為檔案傳送，而非照片（訊息應用程式會重新壓縮照片，從而移除其中隱藏的段落）。",
+    msgNoPassage:"該圖片中未找到 Verbatim 段落——如果它以照片形式經過訊息應用程式傳輸，資料已被移除；請索取檔案形式。",
+    msgInstalled:"已安裝！請從 Verbatim 自己的圖示開啟。",
+    msgChecking:"正在檢查…",
+    legCaseShort:"大小寫",
+    legPunctShort:"標點",
+    tlNone:"無",
+    jumpBlock:"跳到第",
+    readyShare:"可供分享。",
+    instTitle:"在此裝置上安裝 Verbatim",
+    instNow:"立即安裝",
+    instOneClick:"你的瀏覽器支援一鍵安裝。",
+    instCheck:"運行安裝檢查",
+    instSteps:"<b style=\"color:var(--gold);\">Chrome / Edge / Brave（桌面）</b><br>在網址列右端尋找安裝圖示並點選——或開啟瀏覽器選單 ⋮ 選擇「將頁面安裝為應用程式…」（Chrome）/「將此網站安裝為應用程式」（Edge）。Verbatim 隨後會在獨立視窗中開啟。<br><br><b style=\"color:var(--gold);\">Safari（Mac）</b><br>在 Verbatim 開啟時，選擇「檔案」→「加入 Dock…」。它會作為應用程式出現在你的 Dock 中。<br><br><b style=\"color:var(--gold);\">iPhone / iPad（Safari）</b><br>點一下「分享」按鈕，然後「加入主畫面」。從新圖示開啟 Verbatim。<br><br><b style=\"color:var(--gold);\">Android（Chrome）</b><br>開啟選單 ⋮ 並點一下「安裝應用程式」（或「加入主畫面」）。<br><br><b style=\"color:var(--gold);\">Firefox（桌面）</b><br>Firefox 在桌面端不安裝網頁應用程式。請使用上述瀏覽器之一——此網站在這裡仍可用於練習和分享。",
+    langTip:"語言：",
+    thisLine:"本行：",
+    typedLbl:"已輸入：",
+    skipped:"已跳過",
+    notAttempted:"未嘗試",
+    stTotal:"總時間",
+    stActive:"活躍時間",
+    stIdle:"閒置/離開時間",
+    stOver:"超出時限",
+    stWithin:"在時限內完成",
+    stOverall:"總體準確率",
+    stLines:"已評分行數",
+    stPerfect:"滿分行數",
+    stCase:"大小寫錯誤",
+    stAccent:"重音或符號錯誤",
+    setAccents:"重音錯誤算作",
+    accentSlip:"小失誤",
+    accentFull:"完整錯誤",
+    accentHint:"小失誤扣半個字母，完整錯誤扣一個字母。兩種情況都標為重音錯誤。",
+    stPunct:"標點錯誤",
+    stSlips:"長度偏差",
+    stTries:"已更正的錯誤嘗試",
+    triesOnce:"更正了 1 次錯誤嘗試",
+    triesN:"更正了 {n} 次錯誤嘗試",
+    ttRetry:"清空並重做本塊（Ctrl+Alt+R）",
+    ttFinish:"完成並查看總結（Ctrl+Alt+Enter）",
+    ttBoxHide:"隱藏或顯示對照框（Ctrl+Alt+B）",
+    ttReveal:"隱藏或顯示後續文字（Ctrl+Alt+H）",
+    sub1:"貼上文字，拆分成塊，憑記憶逐塊輸入——每個字元都精確核對。後續內容保持隱藏，直到你選擇顯示。",
+    sub2:"小提示：先手寫，再打字——記得更牢。",
+    hint_lines:"每行一個塊——適合詩歌、歌詞、經文。",
+    hint_sentences:"按 . ! ? 拆分——開始前請檢查各塊。",
+    hint_verse:"節號（v1、3:16…）成為提示——你只需輸入經文字身。",
+    hint_qa:"用 Q1、Q2… 標記問題，每題後跟「Answer」。格式指南見下方。",
+    phSource:"貼上你想背誦的文字…",
+    phChunk:"塊會顯示在這裡，每行一個。可自由編輯；cue → answer 生成提示。",
+    phType:"在此輸入——Enter 為本行評分",
+    tourTryType:"試試看——在這裡輸入，即時回饋",
+    tourTapMode:"點一下模式，查看拆分效果",
+    untitled:"未命名",
+    clearCacheBtn:"清除快取並重新載入",
+    ttTour:"60秒視覺化導覽",
+    tour:"導覽",
+    tourPrev:"← 上一步",
+    tourNext:"下一步 →",
+    tourTry:"試一試",
+    tourCoach:"初次來訪？60秒視覺化導覽——圖片，不是文字。",
+    tourCoachCta:"開始",
+    ttPrev:"上一塊（Ctrl+Alt+P）",
+    ttNext:"給本塊評分並前進（Enter 或 Ctrl+Alt+N）",
+    ttSkip:"跳過本塊，不評分（Ctrl+Alt+S）",
+    ttTheme:"切換淺色與深色模式",
+    ttWrapScroll:"此框橫向捲動——點選改為換行（Ctrl+Alt+W）",
+    ttWrapWrap:"此框換行——點選改為橫向捲動（Ctrl+Alt+W）",
+    footCode1:"你可以",
+    footCodeLink:"在 GitHub 上查看程式碼",
+    footCode2:"以了解它究竟如何運作。",
+    fullFirst:"需要書庫和更多功能，請使用完整版 Verbatim：電腦上的加密書庫、更多練習方式、拼字幫助，以及由你決定的更新。",
+    fullLink:"取得完整版 Verbatim",
+    fbLead:"發現問題，或有想法？",
+    fbLink:"傳送意見",
+    webInstallHint2:"此頁面也可以安裝為簡單的網頁應用程式。",
+    instSafety:"安裝後的網頁應用程式仍是這個頁面：關閉後不保留任何內容，沒有書庫，也無法像完整版的加密保險庫那樣保護文字。",
+    footKofi1:"如果你願意，",
+    footKofiLink:"在 Ko-fi 上請我喝杯咖啡",
+    footKofi2:"——完全自願，永遠感激。",
+    rendering:"正在繪製…",
+    savedTick:"已儲存 ✓",
+    failedRetry:"失敗——請重試",
+    copying:"正在複製…",
+    copiedTick:"已複製 ✓",
+    copyUnsupported:"不支援複製——請改用下載",
+    deleted:"已刪除。",
+    nothingShare:"暫無可分享內容——請先加入練習塊。",
+    drawingCard:"正在繪製卡片…",
+    cardFailed:"此瀏覽器無法建立卡片。",
+    notShareOrBackup:"該檔案不是 Verbatim 的分享或備份。",
+    cantReadFile:"無法讀取該檔案。",
+    fmtTitle:"格式提示",
+    fmtIntro:"為了可靠地拆分經節和問答提示，請一致地使用以下標記：",
+    fmtOrBare:"或直接用",
+    fmtOr:"或",
+    fmtVerseTail:"在「經節」模式中用於開始每一節。",
+    fmtQ1:"用於開始每個問題，緊隨其後用",
+    fmtQ2:"在「問答」模式中用於緊接其後的答案。",
+    fmtMulti1:"多段編號，如",
+    fmtMulti2:"會同時保留在問題和答案中，例如：",
+    scTitle:"鍵盤快速鍵",
+    scEnter:"評分並進入下一塊",
+    scNext:"下一塊",
+    scPrev:"上一塊",
+    scRetry:"重做本塊",
+    scSkip:"跳過本塊",
+    scHide:"隱藏/顯示原文",
+    scBox:"隱藏/顯示對照框",
+    scWrap:"換行/橫向捲動",
+    scFinish:"完成並查看總結",
+    scMac:"在 Mac 上，請用",
+    thLine:"行",
+    thAcc:"準確率",
+    thCase:"大小寫",
+    thPunct:"標點",
+    thOther:"其他",
+    fullReview:"完整回顧——你的輸入與原文對照",
+    tourStepOf:"第 {n} / {t} 步",
+    tourTryBlurb:"載入到設定中，即可開始練習",
+    tourLoaded:"已載入「{t}」——即可開始練習。",
+    tourS1Title:"貼上一段文字，拆分練習",
+    tourS1Lede:"把要背誦的內容貼上進來，再選擇如何拆分成塊——或者直接點一個示例試試。",
+    tourS1B1:"按行、按句、按經節，或問答",
+    tourS1B2:"開始前可自由編輯各塊",
+    tourS1B3:"用「 → 」標記一個你能看到但無需輸入的提示",
+    tourS2Title:"憑記憶打出來，逐字看到每個錯",
+    tourS2Lede:"憑記憶輸入每一塊。字元會隨打字逐一亮起——大小寫、標點，一個不漏。",
+    tourS2B1:"綠色 = 正確，波浪紅 = 錯字",
+    tourS2B2:"黃色 = 大小寫，藍色 = 標點",
+    tourS2B3:"圓點隱藏你尚未輸入到的文字",
+    tourS3Title:"準確度如何評分",
+    tourS3Lede:"Verbatim 按字元級別評分——調換一個逗號也算錯。以下是每種顏色的含義。",
+    tourS3B1:"正確的字元累積你的分數",
+    tourS3B2:"多打的文字會扣分（背誦 + 加入 ≠ 逐字）",
+    tourS3B3:"漏字和錯字都會扣分",
+    tourS4Title:"看看你真實的分數",
+    tourS4Lede:"完成後得到總體準確度和逐行對照。可匯出 PNG 留檔。",
+    tourS4B1:"各塊明細：大小寫、標點、漏字",
+    tourS4B2:"僅計實際用時——離開不計",
+    tourS4B3:"下載或複製整張摘要 PNG",
+    tourS6Title:"一切就緒。",
+    tourS6B2:"隨時切換主題",
+    tourS6B3:"從頂端列再次開啟本導覽",
+    samplePsalm23:"詩篇 23（1–3 節）",
+    samplePsalm23Blurb:"經節模式 · 提示 → 回憶",
+    sampleSonnet18:"十四行詩第 18 首",
+    sampleSonnet18Blurb:"按行模式 · 每行一塊",
+    sampleQA:"考試問答",
+    sampleQABlurb:"問答模式 · 先題後答",
+    sampleGettysburg:"蓋茲堡演說",
+    sampleGettysburgBlurb:"按句模式 · 以 . ! ? 拆分",
+    samplePsalm23Preview:"v1 耶和華是我的牧者；我必不至缺乏。",
+    sampleSonnet18Preview:"我怎能將你比作夏日？",
+    sampleQAPreview:"Q1 誰寫了《老人與海》？",
+    sampleGettysburgPreview:"八十七年前……",
+    mockVerse:"經節",
+    mockLines:"行",
+    mockSentences:"句",
+    mockQA:"問答",
+    mockPractice:"練習",
+    mockCue:"提示",
+    mockThisLine:"本行：",
+    mockTyped:"已輸入：",
+    mockBlockOf:"第 {n} 塊，共 {t} 塊",
+    mockBlockN:"第 {n} 塊",
+    mockColorKey:"顏色圖例",
+    mockAccuracy:"準確率",
+    mockBlocks:"塊",
+    mockActive:"當前",
+    mockTagline:"一字一字地記憶",
+    mockPsalmText:"v1 耶和華是我的牧者；\n我必不至缺乏。\nv2 他使我躺臥在青草地上……",
+    mockPsalmTyped:"耶和華是我的牧者；我必不至",
+    mockPsalmDiffCorrect2:"耶和華是我的牧者；",
+    tag:"背誦與準確度訓練",
+    refText:"01 · 原文",
+    blocksHdr:"02 · 練習塊（每行一塊，可自由編輯）",
+    modeLines:"按行拆分",
+    modeSent:"按句拆分",
+    modeVerse:"經節（提示 → 回憶）",
+    modeQA:"問答",
+    begin:"開始練習 →",
+    share:"分享…",
+    openShare:"開啟分享…",
+    timeLimit:"時間限制",
+    minOpt:"分鐘（可選）",
+    blockOne:"塊",
+    blockMany:"塊",
+    lblBlock:"第",
+    lblOf:"塊，共",
+    runAcc:"當前準確率：",
+    diffLabel:"你的輸入與原文對照",
+    showText:"顯示原文",
+    hideText:"隱藏原文",
+    retry:"重試",
+    prev:"← 上一塊",
+    next:"下一塊 →",
+    skipB:"跳過",
+    finish:"完成",
+    legCorrect:"正確",
+    legCase:"大小寫錯誤",
+    legAccent:"重音或符號錯誤",
+    legPunct:"標點錯誤",
+    legWrong:"錯誤字元",
+    legMissing:"遺缺",
+    legExtra:"多餘（劃掉）",
+    legPending:"尚未輸入",
+    sumTitle:"練習總結",
+    restart:"開始新練習",
+    backPractice:"← 返回練習",
+    dlPng:"下載 PNG",
+    cpPng:"複製 PNG",
+    load:"載入",
+    del:"刪除",
+    fTitle:"標題",
+    cancel:"取消",
+    dlgShareT:"分享這些練習塊",
+    expiry:"軟性有效期",
+    expNone:"無",
+    exp1:"1 天",
+    exp7:"7 天",
+    exp30:"30 天",
+    dlCard:"下載分享卡片",
+    close:"關閉",
+    sharedPassage:"收到的段落",
+    practiceNow:"立即練習",
+    dismiss:"關閉",
+    howInstall:"如何安裝？",
+  }},
   'yue': { label:'廣東話', short:'粵', d:{
+    /* 6.4.0 (2026-12-24), from the full app */ modeNumbered:"編號列表", hint_numbered:"列表標記（1., a., bonus 1.）會變成提示。如果想自己切段，就喺每一部分開頭打 `1 `2 `3。", cueReverse:"答案 → 問題", cueLetters:"標點同大細楷", setupBtn:"← 設定", ttSetup:"返去設定：文字、拆分同提示保持不變", setupT:"返去設定？", setupBody:"呢度你打嘅字會被捨棄。文字、拆分同提示會保留。", setupGo:"返去設定", ownMake:"加一個測試", ownHint:"撳一個字就喺測試入面收埋佢；再撳一次就會顯示返。", cueOwn:"測試",
     /* 6.3.0, practice (2026-12-24), unchecked until a native reader reads them */ setStumbles:"估錯會拉低評分", setStumblesHint:"一個字第一次估錯，扣該字嘅一半；之後每多錯一次，再扣剩低嘅一半，就算之後打啱都照扣。打字小失誤永遠唔計。", setStrictReveal:"嚴格顯示", setStrictRevealHint:"原文會喺 2 秒後再度隱藏，段落亦會被清空，所以要由頭再嚟。", setThreeStrikes:"錯三次就再嚟", setThreeStrikesHint:"同一個字連續錯三次，段落就會被清空。", revealErased:"原文已經顯示咗，呢段要由頭再打。", threeErased:"同一個字連續錯三次，呢段要由頭再打。", heatTitle:"你卡住嘅地方", heatHint:"顏色越深，估錯嘅次數越多。", stBefore:"扣分前嘅準確率", lineTime:"呢行用時：", lineBest:"最佳時間 {t}", newBest:"新紀錄", lineTimeTip:"由打第一個字母開始計時。清空呢行就可以重新開始。最佳時間只計整行冇錯、打嗰陣冇睇原文嘅成績。", thTime:"用時", thBest:"最佳", readBlocks:"讀吓各段",
     /* 6.3.0 (2026-12-24), unchecked until a native reader reads them */ offReady:"已儲存喺呢部裝置上：冇網都打得開，淨係你要求檢查新版本時先會連線。", offNotYet:"未儲存喺呢部裝置上。保持連線等一陣，然後再睇下呢度。", updCheck:"檢查新版本", updNone:"你已經係最新版本。", updFail:"冇網絡連線。冇嘢被改動。", instOnce:"喺 iPhone 或 iPad 上，連線嗰陣由新嘅圖示開一次 Verbatim：個圖示會保留一份自己嘅副本。",
     /* 6.0.0 (2026-11-20), unchecked */ whatsNewLabel:"Verbatim 6 新嘢", whatsNewBody:"書庫已經移除：網頁冇辦法真正保護佢儲存嘅嘢，所以呢個版本閂咗分頁之後乜都唔留。想保存文字，請用完整版 Verbatim。新增：詞語氣泡、打亂短語、重新打亂、🔥 燒咗練習、重新整理保留練習，同埋 ⚙ 設定。", bubUndone:"已經復原上一步", bubFirstRight:"第一次就啱 {n}%",
@@ -6584,7 +7154,6 @@ const LANGS = {
     fmtQ2:'喺「問答」模式用嚟緊接其後嘅答案。',
     fmtMulti1:'多段編號，好似',
     fmtMulti2:'會同時保留喺問題同答案入面，例如：',
-    fmtNote:'其他格式好似「1.」「(1)」或者「[1]」唔會辨認到——一直用返上面嘅標記，拆分結果先至可預測。',
     scTitle:'鍵盤快捷鍵',
     scEnter:'評分並去下一段',
     scNext:'下一段',
@@ -6689,6 +7258,7 @@ const LANGS = {
     howInstall:'點樣安裝？',
   }},
   'fr': { label:'Français', short:'FR', d:{
+    /* 6.4.0 (2026-12-24), from the full app */ modeNumbered:"Listes numérotées", hint_numbered:"Les marqueurs de liste (1., a., bonus 1.) deviennent des indices. Pour couper un paragraphe vous-même, tapez `1 `2 `3 là où chaque partie commence.", cueReverse:"Réponse → question", cueLetters:"Ponctuation et majuscules", setupBtn:"← Configuration", ttSetup:"Retour à la configuration : le texte, le découpage et l’indice restent tels quels", setupT:"Retour à la configuration ?", setupBody:"Votre saisie ici est abandonnée. Le texte, le découpage et l’indice restent.", setupGo:"Retour à la configuration", ownMake:"Ajouter un test", ownHint:"Cliquez sur un mot pour le masquer dans le test ; cliquez de nouveau pour l'afficher.", cueOwn:"Test",
     /* 6.3.0, practice (2026-12-24), unchecked until a native reader reads them */ setStumbles:"Les essais erronés baissent la note", setStumblesHint:"Le premier essai erroné sur un mot retire la moitié de sa valeur, et chaque essai erroné suivant retire la moitié de ce qui reste, même si le mot est corrigé ensuite. Les fautes de frappe ne comptent jamais.", setStrictReveal:"Affichage strict", setStrictRevealHint:"Le texte se masque de nouveau après 2 secondes, et le bloc est effacé : il faut le recommencer.", setThreeStrikes:"Recommencer après 3 erreurs", setThreeStrikesHint:"Le bloc est effacé lorsque le même mot est faux trois fois de suite.", revealErased:"Le texte a été affiché. Recommencez le bloc.", threeErased:"Faux trois fois de suite. Recommencez le bloc.", heatTitle:"Où vous avez buté", heatHint:"Plus la couleur est foncée, plus il y a eu d’essais erronés.", stBefore:"Précision avant les essais erronés", lineTime:"Temps par ligne :", lineBest:"meilleur temps {t}", newBest:"nouveau record", lineTimeTip:"Le temps part de la première lettre. Effacez la ligne pour recommencer. Le meilleur temps ne compte qu’une ligne entière, sans faute, tapée sans voir le texte.", thTime:"Temps", thBest:"Meilleur", readBlocks:"Lire les blocs",
     /* 6.3.0 (2026-12-24), unchecked until a native reader reads them */ offReady:"Enregistrée sur cet appareil : l’application s’ouvre sans internet et ne se connecte que si vous vérifiez une nouvelle version.", offNotYet:"Pas encore enregistrée sur cet appareil. Restez connecté un instant, puis revenez ici.", updCheck:"Rechercher une nouvelle version", updNone:"Vous avez la version la plus récente.", updFail:"Pas de connexion. Rien n’a été modifié.", instOnce:"Sur iPhone ou iPad, ouvrez Verbatim une fois depuis sa nouvelle icône pendant que vous êtes connecté : l’icône garde sa propre copie.",
     /* 6.0.0 (2026-11-20), unchecked */ whatsNewLabel:"nouveau dans Verbatim 6", whatsNewBody:"La bibliothèque a disparu : une page web ne peut pas vraiment protéger ce qu'elle stocke, donc cette version ne garde rien une fois l'onglet fermé. Pour garder vos textes, utilisez l'application Verbatim complète. Nouveau : bulles de mots, phrases mélangées, Remélanger, 🔥 pour brûler une séance, une actualisation qui garde la séance, et ⚙ Réglages.", bubUndone:"Dernier geste annulé", bubFirstRight:"juste du premier coup {n} %",
@@ -6917,7 +7487,6 @@ const LANGS = {
     fmtQ2:'juste après, en mode Questions-réponses.',
     fmtMulti1:'La numérotation en plusieurs parties comme',
     fmtMulti2:'se répercute à la fois sur la question et la réponse, par exemple :',
-    fmtNote:'D\'autres formats comme « 1. », « (1) » ou « [1] » ne sont pas reconnus — s\'en tenir aux marqueurs ci-dessus rend le découpage prévisible.',
     scTitle:'Raccourcis clavier',
     scEnter:'noter et bloc suivant',
     scNext:'bloc suivant',
@@ -7025,6 +7594,7 @@ const LANGS = {
     howInstall:'Comment l\u2019installer?',
   }},
   'de': { label:'Deutsch', short:'DE', d:{
+    /* 6.4.0 (2026-12-24), from the full app */ modeNumbered:"Nummeriert", hint_numbered:"Listenmarkierungen (1., a., bonus 1.) werden zu Hinweisen. Um einen Absatz selbst zu teilen, tippen Sie `1 `2 `3 dorthin, wo jeder Teil beginnt.", cueReverse:"Antwort → Frage", cueLetters:"Zeichensetzung und Großbuchstaben", setupBtn:"← Einrichtung", ttSetup:"Zurück zur Einrichtung: Text, Aufteilung und Hinweis bleiben, wie sie sind", setupT:"Zurück zur Einrichtung?", setupBody:"Ihre Eingabe hier wird verworfen. Text, Aufteilung und Hinweis bleiben erhalten.", setupGo:"Zur Einrichtung", ownMake:"Test hinzufügen", ownHint:"Klicken Sie ein Wort an, um es im Test zu verbergen; ein zweiter Klick zeigt es wieder.", cueOwn:"Test",
     /* 6.3.0, practice (2026-12-24), unchecked until a native reader reads them */ setStumbles:"Fehlversuche mindern die Wertung", setStumblesHint:"Der erste Fehlversuch bei einem Wort kostet die Hälfte dieses Wortes, jeder weitere die Hälfte des Verbleibenden, auch wenn Sie es danach richtig eintragen. Tippfehler zählen nie.", setStrictReveal:"Strenge Anzeige", setStrictRevealHint:"Der Text wird nach 2 Sekunden wieder verborgen, und der Block wird gelöscht. Sie fangen also von vorn an.", setThreeStrikes:"Nach 3 Fehlversuchen neu beginnen", setThreeStrikesHint:"Der Block wird gelöscht, wenn dasselbe Wort dreimal hintereinander falsch ist.", revealErased:"Der Text wurde angezeigt. Beginnen Sie den Block erneut.", threeErased:"Dreimal hintereinander falsch. Beginnen Sie den Block erneut.", heatTitle:"Wo es hakte", heatHint:"Je kräftiger die Farbe, desto mehr Fehlversuche.", stBefore:"Genauigkeit vor Fehlversuchen", lineTime:"Zeilenzeit:", lineBest:"Bestzeit {t}", newBest:"neue Bestzeit", lineTimeTip:"Die Zeit beginnt mit dem ersten Buchstaben. Löschen Sie die Zeile, um neu zu beginnen. Die Bestzeit zählt nur eine ganze Zeile ohne Fehler, getippt ohne Blick auf den Text.", thTime:"Zeit", thBest:"Bestzeit", readBlocks:"Blöcke lesen",
     /* 6.3.0 (2026-12-24), unchecked until a native reader reads them */ offReady:"Auf diesem Gerät gespeichert: Es öffnet sich ohne Internet und verbindet sich nur, wenn Sie nach einer neuen Version suchen.", offNotYet:"Noch nicht auf diesem Gerät gespeichert. Bleiben Sie einen Moment verbunden und sehen Sie dann hier nach.", updCheck:"Auf neue Version prüfen", updNone:"Sie haben die neueste Version.", updFail:"Keine Verbindung. Es wurde nichts geändert.", instOnce:"Auf iPhone oder iPad öffnen Sie Verbatim einmal über sein neues Symbol, solange Sie verbunden sind: Das Symbol behält dann eine eigene Kopie.",
     /* 6.0.0 (2026-11-20), unchecked */ whatsNewLabel:"neu in Verbatim 6", whatsNewBody:"Die Bibliothek ist weg: Eine Webseite kann nicht wirklich schützen, was sie speichert, darum behält diese Version nichts, sobald der Tab geschlossen ist. Um Texte zu behalten, nutze die volle Verbatim-App. Neu: Wortblasen, durcheinandergewürfelte Wortgruppen, Neu mischen, 🔥 zum Verbrennen einer Sitzung, Neuladen behält die Sitzung, und ⚙ Einstellungen.", bubUndone:"Letzter Zug rückgängig gemacht", bubFirstRight:"auf Anhieb richtig {n} %",
@@ -7253,7 +7823,6 @@ const LANGS = {
     fmtQ2:'direkt danach im Frage-&-Antwort-Modus.',
     fmtMulti1:'Mehrteilige Nummerierung wie',
     fmtMulti2:'überträgt sich auf Frage und Antwort, zum Beispiel:',
-    fmtNote:'Andere Formate wie „1.“, „(1)“ oder „[1]“ werden nicht erkannt — bei den obigen Markierungen zu bleiben hält die Trennung vorhersehbar.',
     scTitle:'Tastenkürzel',
     scEnter:'bewerten & nächster Block',
     scNext:'nächster Block',
@@ -7359,6 +7928,7 @@ const LANGS = {
   }},
   'de-AT': { label:'Deutsch (Österreich)', short:'DE·AT', base:'de', d:{} },
   'hi': { label:'हिन्दी', short:'हिन्दी', d:{
+    /* 6.4.0 (2026-12-24), from the full app */ modeNumbered:"क्रमांकित सूची", hint_numbered:"सूची चिह्न (1., a., bonus 1.) संकेत बन जाते हैं। अनुच्छेद खुद बाँटने के लिए, जहाँ हर खंड शुरू हो वहाँ `1 `2 `3 टाइप करें।", cueReverse:"उत्तर → प्रश्न", cueLetters:"विराम-चिह्न और बड़े अक्षर", setupBtn:"← सेटअप", ttSetup:"सेटअप पर लौटें: पाठ, विभाजन और संकेत जैसे हैं वैसे रहेंगे", setupT:"सेटअप पर लौटें?", setupBody:"यहाँ का आपका टंकण हटा दिया जाएगा। पाठ, विभाजन और संकेत बने रहेंगे।", setupGo:"सेटअप पर लौटें", ownMake:"टेस्ट जोड़ें", ownHint:"टेस्ट में किसी शब्द को छिपाने के लिए उस पर क्लिक करें; दिखाने के लिए फिर से क्लिक करें।", cueOwn:"टेस्ट",
     /* 6.3.0, practice (2026-12-24), unchecked until a native reader reads them */ setStumbles:"गलत प्रयास से अंक घटते हैं", setStumblesHint:"किसी शब्द पर पहला गलत प्रयास उस शब्द का आधा अंक काटता है, और हर अगला गलत प्रयास बचे हुए का आधा, भले ही बाद में सही कर दिया गया हो। टाइपिंग की छोटी चूक कभी नहीं गिनी जाती।", setStrictReveal:"पाठ दिखाएँ: सख़्त", setStrictRevealHint:"पाठ 2 सेकंड बाद फिर छिप जाता है, और खंड मिट जाता है, इसलिए आपको उसे नए सिरे से शुरू करना होगा।", setThreeStrikes:"3 गलत प्रयास के बाद फिर से शुरू करें", setThreeStrikesHint:"जब एक ही शब्द लगातार तीन बार गलत हो, तब खंड मिट जाता है।", revealErased:"पाठ दिखाया गया। खंड फिर से शुरू करें।", threeErased:"लगातार तीन बार गलत। खंड फिर से शुरू करें।", heatTitle:"जहाँ आप अटके", heatHint:"रंग जितना गहरा, उतने ज़्यादा गलत प्रयास।", stBefore:"गलत प्रयास से पहले की शुद्धता", lineTime:"पंक्ति का समय:", lineBest:"सर्वश्रेष्ठ समय {t}", newBest:"नया सर्वश्रेष्ठ", lineTimeTip:"पहले अक्षर से समय शुरू होता है। फिर से शुरू करने के लिए पंक्ति मिटाएँ। सर्वश्रेष्ठ समय वह पूरी पंक्ति गिनता है जो बिना गलती के और पाठ देखे बिना टाइप की गई हो।", thTime:"समय", thBest:"सर्वश्रेष्ठ", readBlocks:"खंड पढ़ें",
     /* 6.3.0 (2026-12-24), unchecked until a native reader reads them */ offReady:"इस उपकरण पर सहेजा गया: यह इंटरनेट के बिना खुलता है, और केवल तब जुड़ता है जब आप नए संस्करण की जाँच करते हैं।", offNotYet:"इस उपकरण पर अभी सहेजा नहीं गया है। थोड़ी देर इंटरनेट से जुड़े रहें, फिर यहाँ दोबारा देखें।", updCheck:"नए संस्करण की जाँच करें", updNone:"आपके पास नवीनतम संस्करण है।", updFail:"कनेक्शन नहीं है। कुछ नहीं बदला गया।", instOnce:"iPhone या iPad पर, इंटरनेट से जुड़े रहते हुए, Verbatim को एक बार उसके नए आइकन से खोलें: आइकन अपनी एक प्रति रखता है।",
     /* 6.0.0 (2026-11-20), unchecked */ whatsNewLabel:"Verbatim 6 में नया", whatsNewBody:"पुस्तकालय हटा दिया गया है: एक वेब पेज जो सहेजता है उसे सच में सुरक्षित नहीं रख सकता, इसलिए यह संस्करण टैब बंद होने के बाद कुछ नहीं रखता। अपने पाठ रखने के लिए पूर्ण Verbatim ऐप का उपयोग करें। नया: शब्द बुलबुले, उलझे वाक्यांश, फिर से मिलाएँ, सत्र जलाने के लिए 🔥, रिफ़्रेश पर सत्र बना रहता है, और ⚙ सेटिंग्स।", bubUndone:"पिछली चाल वापस ली गई", bubFirstRight:"पहली बार में सही {n}%",
@@ -7588,7 +8158,6 @@ const LANGS = {
     fmtQ2:'प्रश्नोत्तर मोड में उसके ठीक बाद।',
     fmtMulti1:'बहु-भाग क्रमांकन जैसे',
     fmtMulti2:'प्रश्न और उत्तर दोनों में चलता है, उदाहरण के लिए:',
-    fmtNote:'"1.", "(1)" या "[1]" जैसे अन्य प्रारूप पहचाने नहीं जाते — ऊपर दिए चिह्नों पर टिके रहने से विभाजन पूर्वानुमेय रहता है।',
     scTitle:'कीबोर्ड शॉर्टकट',
     scEnter:'अंक दें और अगला खंड',
     scNext:'अगला खंड',
@@ -7692,6 +8261,7 @@ const LANGS = {
     howInstall:'इसे कैसे इंस्टॉल करें?',
   }},
   'it': { label:'Italiano', short:'IT', d:{
+    /* 6.4.0 (2026-12-24), from the full app */ modeNumbered:"Elenchi numerati", hint_numbered:"I marcatori di elenco (1., a., bonus 1.) diventano indizi. Per dividere da solo un paragrafo, digita `1 `2 `3 dove inizia ogni parte.", cueReverse:"Risposta → domanda", cueLetters:"Punteggiatura e maiuscole", setupBtn:"← Configurazione", ttSetup:"Torna alla configurazione: testo, divisione e indizio restano come sono", setupT:"Tornare alla configurazione?", setupBody:"La digitazione fatta qui va persa. Testo, divisione e indizio restano.", setupGo:"Torna alla configurazione", ownMake:"Aggiungi un test", ownHint:"Clicca una parola per nasconderla nel test; clicca di nuovo per mostrarla.", cueOwn:"Test",
     /* 6.3.0, practice (2026-12-24), unchecked until a native reader reads them */ setStumbles:"I tentativi errati abbassano il voto", setStumblesHint:"Il primo tentativo errato su una parola toglie metà del valore di quella parola, ogni altro metà di quel che resta, anche se poi la correggi. Le sviste di battitura non contano mai.", setStrictReveal:"Mostra testo: severo", setStrictRevealHint:"Il testo si nasconde di nuovo dopo 2 secondi e il blocco viene cancellato, così devi ricominciarlo.", setThreeStrikes:"Ricomincia dopo 3 errori", setThreeStrikesHint:"Il blocco viene cancellato quando la stessa parola viene sbagliata tre volte di fila.", revealErased:"Il testo è stato mostrato. Ricomincia il blocco.", threeErased:"Sbagliato tre volte di fila. Ricomincia il blocco.", heatTitle:"Dove hai inciampato", heatHint:"Più il colore è intenso, più tentativi errati ci sono.", stBefore:"Precisione prima dei tentativi errati", lineTime:"tempo della riga:", lineBest:"miglior tempo {t}", newBest:"nuovo record", lineTimeTip:"Inizia alla prima lettera. Cancella la riga per ricominciarla. Il miglior tempo conta una riga intera senza errori, digitata senza guardare il testo.", thTime:"Tempo", thBest:"Migliore", readBlocks:"Leggi i blocchi",
     /* 6.3.0 (2026-12-24), unchecked until a native reader reads them */ offReady:"Salvato su questo dispositivo: si apre senza internet e si connette solo quando cerchi una nuova versione.", offNotYet:"Non ancora salvato su questo dispositivo. Resta connesso per un momento, poi torna a guardare qui.", updCheck:"Cerca una nuova versione", updNone:"Hai la versione più recente.", updFail:"Nessuna connessione. Nulla è stato modificato.", instOnce:"Su iPhone o iPad, apri Verbatim una volta dalla sua nuova icona, con la connessione attiva: l’icona conserva una copia tutta sua.",
     /* 6.0.0 (2026-11-20), unchecked */ whatsNewLabel:"novità in Verbatim 6", whatsNewBody:"La libreria non c'è più: una pagina web non può davvero proteggere ciò che conserva, quindi questa versione non tiene nulla una volta chiusa la scheda. Per conservare i tuoi testi, usa l'app Verbatim completa. Novità: bolle di parole, frasi mescolate, Rimescola, 🔥 per bruciare una sessione, un aggiornamento che mantiene la sessione, e ⚙ Impostazioni.", bubUndone:"Ultima mossa annullata", bubFirstRight:"giusto al primo colpo {n}%",
@@ -7920,7 +8490,6 @@ const LANGS = {
     fmtQ2:'subito dopo, in modalità Domande e risposte.',
     fmtMulti1:'La numerazione a più parti come',
     fmtMulti2:'si riporta sia sulla domanda sia sulla risposta, ad esempio:',
-    fmtNote:'Altri formati come "1.", "(1)" o "[1]" non sono riconosciuti — attenersi ai marcatori qui sopra rende la divisione prevedibile.',
     scTitle:'Scorciatoie da tastiera',
     scEnter:'valuta e blocco successivo',
     scNext:'blocco successivo',
@@ -8025,6 +8594,7 @@ const LANGS = {
     howInstall:'Come lo installo?',
   }},
   'ja': { label:'日本語', short:'日本語', d:{
+    /* 6.4.0 (2026-12-24), from the full app */ modeNumbered:"番号付き", hint_numbered:"箇条書きの記号（1., a., bonus 1.）がヒントになります。段落を自分で区切るには、各部分の先頭に `1 `2 `3 と入力します。", cueReverse:"答え → 質問", cueLetters:"句読点と大文字", setupBtn:"← 設定", ttSetup:"設定に戻る：本文、分割、ヒントはそのまま残ります。", setupT:"設定に戻りますか？", setupBody:"ここで入力した内容は破棄されます。本文、分割、ヒントは残ります。", setupGo:"設定に戻る", ownMake:"テストを追加", ownHint:"単語をクリックするとテストで隠れます。もう一度クリックすると表示されます。", cueOwn:"テスト",
     /* 6.3.0, practice (2026-12-24), unchecked until a native reader reads them */ setStumbles:"誤答で評価を下げる", setStumblesHint:"語ごとの最初の誤答では、その語の点数の半分が減点されます。2回目以降は、そのたびに残りの半分が減点されます。後で正しく入力し直しても、減点は消えません。入力ミスは数えません。", setStrictReveal:"厳格な原文表示", setStrictRevealHint:"原文は2秒後にまた隠れ、ブロックは消去されるので、最初からやり直します。", setThreeStrikes:"3回誤答でやり直し", setThreeStrikesHint:"同じ語で3回続けて誤答すると、ブロックは消去されます。", revealErased:"原文が表示されました。ブロックを最初からやり直してください。", threeErased:"3回続けて誤答しました。ブロックを最初からやり直してください。", heatTitle:"つまずいた箇所", heatHint:"色が濃いほど誤答が多いことを示します。", stBefore:"誤答の減点前の正確度", lineTime:"行の時間：", lineBest:"自己ベスト {t}", newBest:"自己ベスト更新", lineTimeTip:"最初の文字で開始します。行を消すと、もう一度始められます。自己ベストは、本文を見ずにミスなく一行全体を入力した場合のみ数えます。", thTime:"時間", thBest:"ベスト", readBlocks:"ブロックを読む",
     /* 6.3.0 (2026-12-24), unchecked until a native reader reads them */ offReady:"この端末に保存済みです。インターネットなしで開けます。接続するのは、新しいバージョンを確認するときだけです。", offNotYet:"まだこの端末には保存されていません。しばらくインターネットに接続したままにして、もう一度ここを確認してください。", updCheck:"新しいバージョンを確認", updNone:"最新のバージョンです。", updFail:"接続できませんでした。何も変更されていません。", instOnce:"iPhone または iPad では、接続した状態で新しいアイコンから Verbatim を一度開いてください。アイコンが自分専用のコピーを持ちます。",
     /* 6.0.0 (2026-11-20), unchecked */ whatsNewLabel:"Verbatim 6 の新機能", whatsNewBody:"ライブラリはなくなりました：ウェブページは保存したものを本当には守れないため、このバージョンはタブを閉じると何も残しません。テキストを残すには完全版 Verbatim をお使いください。新機能：単語バブル、並べ替え、並べ直す、セッションを燃やす 🔥、再読み込みしても残るセッション、⚙ 設定。", bubUndone:"直前の操作を取り消しました", bubFirstRight:"一度で正解 {n}%",
@@ -8253,7 +8823,6 @@ const LANGS = {
     fmtQ2:'一問一答モードでその直後に。',
     fmtMulti1:'次のような複数部の番号付け',
     fmtMulti2:'は問いと答えの両方に引き継がれます。例：',
-    fmtNote:'「1.」「(1)」「[1]」などの他の形式は認識されません——上の目印を守ると分割が予測どおりになります。',
     scTitle:'キーボードショートカット',
     scEnter:'採点して次のブロック',
     scNext:'次のブロック',
@@ -8358,6 +8927,7 @@ const LANGS = {
     howInstall:'インストール方法は？',
   }},
   'ko': { label:'한국어', short:'한국어', d:{
+    /* 6.4.0 (2026-12-24), from the full app */ modeNumbered:"번호 목록", hint_numbered:"목록 표지(1., a., bonus 1.)가 단서가 됩니다. 문단을 직접 나누려면 각 부분의 시작에 `1 `2 `3 표시를 입력하세요.", cueReverse:"답 → 질문", cueLetters:"문장부호와 대문자", setupBtn:"← 설정", ttSetup:"설정으로 돌아가기: 본문, 나누기, 단서는 그대로 둡니다", setupT:"설정으로 돌아갈까요?", setupBody:"여기에 입력한 내용은 버려집니다. 본문, 나누기, 단서는 그대로 남습니다.", setupGo:"설정으로 돌아가기", ownMake:"테스트 추가", ownHint:"단어를 클릭하면 테스트에서 가려집니다. 다시 클릭하면 보입니다.", cueOwn:"테스트",
     /* 6.3.0, practice (2026-12-24), unchecked until a native reader reads them */ setStumbles:"오답은 점수를 깎음", setStumblesHint:"단어마다 처음 틀리면 그 단어 점수의 절반이 깎이고, 그다음부터 틀릴 때마다 남은 점수의 절반이 깎입니다. 나중에 맞게 고쳐도 마찬가지입니다. 오타는 세지 않습니다.", setStrictReveal:"엄격한 원문 보기", setStrictRevealHint:"텍스트는 2초 뒤 다시 가려지고, 블록은 지워지므로 처음부터 입력해야 합니다.", setThreeStrikes:"3번 틀리면 처음부터", setThreeStrikesHint:"같은 단어를 연속 세 번 틀리면 블록이 지워집니다.", revealErased:"원문이 표시되었습니다. 블록을 처음부터 다시 입력하세요.", threeErased:"연속으로 세 번 틀렸습니다. 블록을 처음부터 다시 입력하세요.", heatTitle:"어디서 막혔는지", heatHint:"색이 진할수록 오답이 많았습니다.", stBefore:"오답 감점 전 정확도", lineTime:"줄 시간:", lineBest:"최고 기록 {t}", newBest:"새 최고 기록", lineTimeTip:"첫 글자를 입력하면 시작됩니다. 줄을 지우면 다시 시작됩니다. 최고 기록은 본문을 보지 않고 실수 없이 줄 전체를 입력한 경우에만 집계됩니다.", thTime:"시간", thBest:"최고 기록", readBlocks:"블록 읽기",
     /* 6.3.0 (2026-12-24), unchecked until a native reader reads them */ offReady:"이 기기에 저장되어 있습니다. 인터넷 없이 열리며, 새 버전을 확인할 때만 연결합니다.", offNotYet:"아직 이 기기에 저장되지 않았습니다. 잠시 인터넷에 연결된 상태로 두고, 다시 여기를 확인하세요.", updCheck:"새 버전 확인", updNone:"최신 버전입니다.", updFail:"연결되지 않았습니다. 아무것도 바뀌지 않았습니다.", instOnce:"iPhone 또는 iPad에서는 연결된 상태에서 새 아이콘으로 Verbatim을 한 번 여세요. 아이콘이 자체 사본을 보관합니다.",
     /* 6.0.0 (2026-11-20), unchecked */ whatsNewLabel:"Verbatim 6의 새 기능", whatsNewBody:"서재가 없어졌습니다: 웹 페이지는 저장한 것을 제대로 보호할 수 없기에, 이 버전은 탭을 닫으면 아무것도 남기지 않습니다. 텍스트를 보관하려면 정식 Verbatim 앱을 쓰세요. 새 기능: 단어 버블, 섞인 구절, 다시 섞기, 세션을 태우는 🔥, 새로 고침해도 남는 세션, ⚙ 설정.", bubUndone:"마지막 동작을 되돌렸습니다", bubFirstRight:"한 번에 맞힘 {n}%",
@@ -8586,7 +9156,6 @@ const LANGS = {
     fmtQ2:'문답 모드에서 그 바로 뒤에.',
     fmtMulti1:'다음과 같은 여러 부분 번호',
     fmtMulti2:'는 질문과 답 모두에 적용됩니다. 예:',
-    fmtNote:'"1.", "(1)", "[1]" 같은 다른 형식은 인식되지 않습니다 — 위 표시를 지키면 분할이 예측 가능합니다.',
     scTitle:'키보드 단축키',
     scEnter:'채점하고 다음 블록',
     scNext:'다음 블록',
@@ -8691,6 +9260,7 @@ const LANGS = {
     howInstall:'설치 방법은?',
   }},
   'pt': { label:'Português', short:'PT', d:{
+    /* 6.4.0 (2026-12-24), from the full app */ modeNumbered:"Listas numeradas", hint_numbered:"Os marcadores de lista (1., a., bonus 1.) tornam-se pistas. Para dividir um parágrafo por conta própria, digite `1 `2 `3 onde começa cada parte.", cueReverse:"Resposta → pergunta", cueLetters:"Pontuação e maiúsculas", setupBtn:"← Configuração", ttSetup:"Voltar à configuração: o texto, a divisão e a pista como estão", setupT:"Voltar à configuração?", setupBody:"O que digitou aqui perde-se. O texto, a divisão e a pista ficam.", setupGo:"Voltar à configuração", ownMake:"Adicionar um teste", ownHint:"Clique numa palavra para a esconder no teste; clique de novo para a mostrar.", cueOwn:"Teste",
     /* 6.3.0, practice (2026-12-24), unchecked until a native reader reads them */ setStumbles:"Tentativas erradas baixam a nota", setStumblesHint:"A primeira tentativa errada numa palavra tira metade do valor dessa palavra; cada nova tentativa errada tira metade do que sobra, mesmo que depois a acerte. Os pequenos deslizes de escrita nunca contam.", setStrictReveal:"Mostrar texto: rigoroso", setStrictRevealHint:"O texto volta a ocultar-se ao fim de 2 segundos, e o bloco é apagado para o recomeçar.", setThreeStrikes:"Recomeçar após 3 erros", setThreeStrikesHint:"O bloco é apagado quando a mesma palavra erra três vezes seguidas.", revealErased:"O texto foi mostrado. Recomece o bloco.", threeErased:"Três erros seguidos. Recomece o bloco.", heatTitle:"Onde tropeçou", heatHint:"Quanto mais forte a cor, mais tentativas erradas.", stBefore:"Precisão antes das tentativas erradas", lineTime:"tempo da linha:", lineBest:"melhor tempo {t}", newBest:"novo recorde", lineTimeTip:"Começa na primeira letra. Apague a linha para começar de novo. O melhor tempo conta uma linha inteira sem erros, digitada sem olhar para o texto.", thTime:"Tempo", thBest:"Melhor", readBlocks:"Ler os blocos",
     /* 6.3.0 (2026-12-24), unchecked until a native reader reads them */ offReady:"Guardado neste dispositivo: abre sem internet e só se liga quando procura uma nova versão.", offNotYet:"Ainda não guardado neste dispositivo. Mantenha a ligação à internet por um momento e depois volte a ver aqui.", updCheck:"Procurar atualizações", updNone:"Tem a versão mais recente.", updFail:"Sem ligação. Nada foi alterado.", instOnce:"No iPhone ou iPad, abra o Verbatim uma vez a partir do novo ícone, com a internet ligada: o ícone guarda uma cópia própria.",
     /* 6.0.0 (2026-11-20), unchecked */ whatsNewLabel:"novo no Verbatim 6", whatsNewBody:"A biblioteca desapareceu: uma página web não consegue proteger de verdade o que guarda, por isso esta versão não guarda nada depois de fechar o separador. Para guardar os seus textos, use a aplicação Verbatim completa. Novo: bolhas de palavras, frases baralhadas, Baralhar de novo, 🔥 para queimar uma sessão, uma atualização que mantém a sessão, e ⚙ Definições.", bubUndone:"Último movimento desfeito", bubFirstRight:"certo à primeira {n}%",
@@ -8919,7 +9489,6 @@ const LANGS = {
     fmtQ2:'logo a seguir, no modo Perguntas e respostas.',
     fmtMulti1:'Numeração em várias partes como',
     fmtMulti2:'repercute-se na pergunta e na resposta, por exemplo:',
-    fmtNote:'Outros formatos como "1.", "(1)" ou "[1]" não são reconhecidos — manter os marcadores acima torna a divisão previsível.',
     scTitle:'Atalhos de teclado',
     scEnter:'pontuar e bloco seguinte',
     scNext:'bloco seguinte',
@@ -9024,6 +9593,7 @@ const LANGS = {
     howInstall:'Como instalar?',
   }},
   'pt-BR': { label:'Português (Brasil)', short:'PT·BR', base:'pt', d:{
+    /* 6.4.0 (2026-12-24), from the full app */ modeNumbered:"Listas numeradas", hint_numbered:"Os marcadores de lista (1., a., bonus 1.) viram pistas. Para dividir um parágrafo por conta própria, digite `1 `2 `3 onde começa cada parte.", setupBody:"O que você digitou aqui se perde. O texto, a divisão e a pista ficam.", ownHint:"Clique em uma palavra para escondê-la no teste; clique de novo para mostrá-la.",
     /* 6.3.0, practice (2026-12-24), unchecked until a native reader reads them */ setStumbles:"Tentativas erradas baixam a nota", setStumblesHint:"A primeira tentativa errada em uma palavra tira metade do valor dela; cada nova tentativa errada tira metade do que sobrou, mesmo que você depois acerte. Pequenos erros de digitação nunca contam.", setStrictReveal:"Mostrar texto: rigoroso", setStrictRevealHint:"O texto volta a ficar oculto depois de 2 segundos, e o bloco é apagado para você recomeçar.", setThreeStrikes:"Recomeçar após 3 erros", setThreeStrikesHint:"O bloco é apagado quando a mesma palavra erra três vezes seguidas.", revealErased:"O texto foi mostrado. Recomece o bloco.", threeErased:"Três erros seguidos. Recomece o bloco.", heatTitle:"Onde você tropeçou", heatHint:"Quanto mais forte a cor, mais tentativas erradas.", stBefore:"Precisão antes das tentativas erradas",
     /* 6.3.0 (2026-12-24), unchecked until a native reader reads them */ offReady:"Salvo neste dispositivo: abre sem internet e só se conecta quando você procura uma nova versão.", offNotYet:"Ainda não salvo neste dispositivo. Fique conectado por um momento e depois volte aqui para conferir.", updCheck:"Procurar atualizações", updNone:"Você tem a versão mais recente.", updFail:"Sem conexão. Nada foi alterado.", instOnce:"No iPhone ou iPad, abra o Verbatim uma vez pelo novo ícone, com a internet ligada: o ícone guarda uma cópia própria.",
     /* 6.0.0 (2026-11-20), unchecked */ whatsNewBody:"A biblioteca saiu: uma página web não consegue proteger de verdade o que guarda, por isso esta versão não guarda nada depois que a aba é fechada. Para guardar seus textos, use o aplicativo Verbatim completo. Novo: bolhas de palavras, frases embaralhadas, Embaralhar de novo, 🔥 para queimar uma sessão, atualizar mantém a sessão, e ⚙ Configurações.", bubFirstRight:"certo de primeira {n}%",
@@ -9098,6 +9668,7 @@ const LANGS = {
   }},
   'pt-PT': { label:'Português (Portugal)', short:'PT·PT', base:'pt', d:{} },
   'ru': { label:'Русский', short:'RU', d:{
+    /* 6.4.0 (2026-12-24), from the full app */ modeNumbered:"Нумерованные списки", hint_numbered:"Маркеры списка (1., a., bonus 1.) становятся подсказками. Чтобы разбить абзац самому, напишите `1 `2 `3 там, где начинается каждая часть.", cueReverse:"Ответ → вопрос", cueLetters:"Пунктуация и заглавные буквы", setupBtn:"← Настройка", ttSetup:"Назад к настройке: текст, разбиение и подсказка останутся как есть", setupT:"Вернуться к настройке?", setupBody:"Ваш набор здесь будет сброшен. Текст, разбиение и подсказка сохранятся.", setupGo:"Вернуться к настройке", ownMake:"Добавить тест", ownHint:"Нажмите на слово, чтобы скрыть его в тесте; нажмите ещё раз, чтобы показать.", cueOwn:"Тест",
     /* 6.3.0, practice (2026-12-24), unchecked until a native reader reads them */ setStumbles:"Неверные попытки снижают оценку", setStumblesHint:"Первая неверная попытка в слове снимает половину его веса, каждая следующая — половину оставшегося, даже если потом вы набрали слово верно. Мелкие опечатки никогда не учитываются.", setStrictReveal:"Строгий показ текста", setStrictRevealHint:"Через 2 секунды текст снова скрывается, а блок стирается, и его нужно начать заново.", setThreeStrikes:"Начать заново после 3 промахов", setThreeStrikesHint:"Блок стирается, когда одно и то же слово три раза подряд набрано неверно.", revealErased:"Текст был показан. Начните блок заново.", threeErased:"Три промаха подряд. Начните блок заново.", heatTitle:"Где вы споткнулись", heatHint:"Чем насыщеннее цвет, тем больше неверных попыток.", stBefore:"Точность до неверных попыток", lineTime:"время строки:", lineBest:"лучшее время {t}", newBest:"новый рекорд", lineTimeTip:"Отсчёт начинается с первой буквы. Сотрите строку, чтобы начать заново. Лучшее время засчитывается за всю строку без единой ошибки, набранную без взгляда на текст.", thTime:"Время", thBest:"Лучшее", readBlocks:"Прочитать блоки",
     /* 6.3.0 (2026-12-24), unchecked until a native reader reads them */ offReady:"Сохранено на этом устройстве: открывается без интернета и подключается только тогда, когда вы проверяете новую версию.", offNotYet:"Пока не сохранено на этом устройстве. Побудьте в сети немного, потом загляните сюда ещё раз.", updCheck:"Проверить новую версию", updNone:"У вас уже последняя версия.", updFail:"Нет связи. Ничего не изменено.", instOnce:"На iPhone или iPad откройте Verbatim один раз с нового значка, пока есть связь: значок сохраняет собственную копию.",
     /* 6.0.0 (2026-11-20), unchecked */ whatsNewLabel:"новое в Verbatim 6", whatsNewBody:"Библиотеки больше нет: веб-страница не может по-настоящему защитить то, что хранит, поэтому эта версия ничего не оставляет после закрытия вкладки. Чтобы хранить тексты, используйте полную версию Verbatim. Новое: пузыри слов, перемешанные фразы, «Перемешать», 🔥 чтобы сжечь сессию, обновление страницы сохраняет сессию, и ⚙ Настройки.", bubUndone:"Последний ход отменён", bubFirstRight:"верно с первого раза {n}%",
@@ -9327,7 +9898,6 @@ const LANGS = {
     fmtQ2:'сразу после него в режиме «Вопрос-ответ».',
     fmtMulti1:'Многочастная нумерация вроде',
     fmtMulti2:'переносится и в вопрос, и в ответ, например:',
-    fmtNote:'Другие форматы, такие как «1.», «(1)» или «[1]», не распознаются — придерживаясь маркеров выше, вы делаете разбиение предсказуемым.',
     scTitle:'Сочетания клавиш',
     scEnter:'оценить и следующий блок',
     scNext:'следующий блок',
@@ -9431,6 +10001,7 @@ const LANGS = {
     howInstall:'Как установить?',
   }},
   'es': { label:'Español', short:'ES', d:{
+    /* 6.4.0 (2026-12-24), from the full app */ modeNumbered:"Listas numeradas", hint_numbered:"Los marcadores de lista (1., a., bonus 1.) se convierten en pistas. Para cortar un párrafo tú mismo, escribe `1 `2 `3 donde empiece cada parte.", cueReverse:"Respuesta → pregunta", cueLetters:"Puntuación y mayúsculas", setupBtn:"← Configuración", ttSetup:"Volver a la configuración: el texto, la división y la pista tal como están", setupT:"¿Volver a la configuración?", setupBody:"Lo que has escrito aquí se descarta. El texto, la división y la pista se mantienen.", setupGo:"Volver a la configuración", ownMake:"Añadir una prueba", ownHint:"Pulsa una palabra para ocultarla en la prueba; púlsala otra vez para mostrarla.", cueOwn:"Prueba",
     /* 6.3.0, practice (2026-12-24), unchecked until a native reader reads them */ setStumbles:"Los intentos erróneos bajan la puntuación", setStumblesHint:"El primer intento erróneo en una palabra cuesta la mitad de esa palabra; cada intento posterior, la mitad de lo que queda, aunque luego la escribas bien. Los deslices al escribir nunca cuentan.", setStrictReveal:"Mostrar texto: estricto", setStrictRevealHint:"El texto vuelve a ocultarse a los 2 segundos y el bloque se borra, así que tienes que empezarlo de nuevo.", setThreeStrikes:"Empezar de nuevo tras 3 fallos", setThreeStrikesHint:"El bloque se borra cuando la misma palabra falla tres veces seguidas.", revealErased:"Se mostró el texto. Empieza el bloque de nuevo.", threeErased:"Fallaste tres veces seguidas. Empieza el bloque de nuevo.", heatTitle:"Dónde tropezaste", heatHint:"Cuanto más intenso el color, más intentos erróneos.", stBefore:"Precisión antes de los intentos erróneos", lineTime:"Tiempo por línea:", lineBest:"mejor tiempo {t}", newBest:"nuevo récord", lineTimeTip:"El tiempo empieza con la primera letra. Borra la línea para volver a empezar. El mejor tiempo cuenta solo una línea entera sin fallos, escrita sin ver el texto.", thTime:"Tiempo", thBest:"Mejor", readBlocks:"Leer los bloques",
     /* 6.3.0 (2026-12-24), unchecked until a native reader reads them */ offReady:"Guardado en este dispositivo: se abre sin internet y solo se conecta cuando buscas una versión nueva.", offNotYet:"Todavía no guardado en este dispositivo. Mantente conectado un momento y luego vuelve a mirar aquí.", updCheck:"Buscar una versión nueva", updNone:"Tienes la versión más reciente.", updFail:"Sin conexión. No se cambió nada.", instOnce:"En iPhone o iPad, abre Verbatim una vez desde su icono nuevo mientras estés conectado: el icono guarda una copia propia.",
     /* 6.0.0 (2026-11-20), unchecked */ whatsNewLabel:"novedades en Verbatim 6", whatsNewBody:"La biblioteca ya no está: una página web no puede proteger de verdad lo que guarda, así que esta versión no conserva nada al cerrar la pestaña. Para conservar tus textos, usa la aplicación Verbatim completa. Novedades: burbujas de palabras, frases revueltas, Volver a mezclar, 🔥 para quemar una sesión, recargar conserva la sesión, y ⚙ Ajustes.", bubUndone:"Último movimiento deshecho", bubFirstRight:"bien a la primera {n} %",
@@ -9659,7 +10230,6 @@ const LANGS = {
     fmtQ2:'justo después, en el modo Preguntas y respuestas.',
     fmtMulti1:'La numeración en varias partes como',
     fmtMulti2:'se traslada tanto a la pregunta como a la respuesta, por ejemplo:',
-    fmtNote:'Otros formatos como "1.", "(1)" o "[1]" no se reconocen — ceñirse a los marcadores anteriores mantiene la división predecible.',
     scTitle:'Atajos de teclado',
     scEnter:'puntuar y bloque siguiente',
     scNext:'bloque siguiente',
@@ -9765,6 +10335,7 @@ const LANGS = {
   }},
   'es-419': { label:'Español (Latinoamérica)', short:'ES·419', base:'es', d:{} },
   'tr': { label:'Türkçe', short:'TR', d:{
+    /* 6.4.0 (2026-12-24), from the full app */ modeNumbered:"Numaralı listeler", hint_numbered:"Liste işaretleri (1., a., bonus 1.) ipucu olur. Bir paragrafı kendiniz bölmek için her parçanın başladığı yere `1 `2 `3 yazın.", cueReverse:"Yanıt → soru", cueLetters:"Noktalama ve büyük harfler", setupBtn:"← Kurulum", ttSetup:"Kuruluma dön: metin, bölme ve ipucu olduğu gibi kalır", setupT:"Kuruluma dönülsün mü?", setupBody:"Buradaki yazdıklarınız silinir. Metin, bölme ve ipucu kalır.", setupGo:"Kuruluma dön", ownMake:"Test ekle", ownHint:"Testte gizlemek için bir kelimeye tıklayın; göstermek için yeniden tıklayın.", cueOwn:"Test",
     /* 6.3.0, practice (2026-12-24), unchecked until a native reader reads them */ setStumbles:"Yanlış denemeler puanı düşürür", setStumblesHint:"Bir sözcükteki ilk yanlış deneme o sözcüğün yarısını götürür, her sonraki ise kalanın yarısını; sonradan doğru yazsanız bile. Küçük yazım hataları asla sayılmaz.", setStrictReveal:"Sıkı gösterim", setStrictRevealHint:"Metin 2 saniye sonra yeniden gizlenir ve blok silinir, bu yüzden bloğu baştan yazmanız gerekir.", setThreeStrikes:"3 yanlıştan sonra baştan", setThreeStrikesHint:"Aynı sözcük üst üste üç kez yanlış yazılırsa blok silinir.", revealErased:"Metin gösterildi. Bloğu baştan yazın.", threeErased:"Üst üste üç yanlış yapıldı. Bloğu baştan yazın.", heatTitle:"Takıldığınız yerler", heatHint:"Renk ne kadar koyuysa, yanlış deneme o kadar çok.", stBefore:"Yanlış denemeler öncesi doğruluk", lineTime:"satır süresi:", lineBest:"en iyi süre {t}", newBest:"yeni rekor", lineTimeTip:"Süre ilk harfle başlar. Baştan başlamak için satırı silin. En iyi süre, metne bakılmadan ve hiç hata yapılmadan yazılan tam satır için sayılır.", thTime:"Süre", thBest:"En iyi", readBlocks:"Blokları oku",
     /* 6.3.0 (2026-12-24), unchecked until a native reader reads them */ offReady:"Bu cihazda kayıtlı: internet olmadan açılır, yalnızca yeni sürümü denetlediğinizde bağlanır.", offNotYet:"Bu cihazda henüz kayıtlı değil. Bir süre internete bağlı kalın, sonra buraya yeniden bakın.", updCheck:"Yeni sürümü denetle", updNone:"En yeni sürümü kullanıyorsunuz.", updFail:"Bağlantı yok. Hiçbir şey değişmedi.", instOnce:"iPhone’da veya iPad’da, bağlıyken Verbatim’i yeni simgesinden bir kez açın: simge kendi kopyasını tutar.",
     /* 6.0.0 (2026-11-20), unchecked */ whatsNewLabel:"Verbatim 6'da yeni", whatsNewBody:"Kitaplık kaldırıldı: bir web sayfası sakladığını gerçekten koruyamaz, bu yüzden bu sürüm sekme kapanınca hiçbir şey tutmaz. Metinlerini saklamak için tam Verbatim uygulamasını kullan. Yeni: kelime balonları, karışık ifadeler, Yeniden karıştır, oturumu yakmak için 🔥, yenilemede korunan oturum ve ⚙ Ayarlar.", bubUndone:"Son hamle geri alındı", bubFirstRight:"ilk seferde doğru %{n}",
@@ -9994,7 +10565,6 @@ const LANGS = {
     fmtQ2:'Soru-yanıt modunda hemen ardından.',
     fmtMulti1:'Şöyle çok parçalı numaralandırma',
     fmtMulti2:'hem soruya hem yanıta taşınır, örneğin:',
-    fmtNote:'"1.", "(1)" veya "[1]" gibi başka biçimler tanınmaz — yukarıdaki işaretlere bağlı kalmak bölmeyi öngörülebilir kılar.',
     scTitle:'Klavye kısayolları',
     scEnter:'puanla ve sonraki blok',
     scNext:'sonraki blok',
@@ -10098,6 +10668,7 @@ const LANGS = {
     howInstall:'Nasıl kurulur?',
   }},
   'uk': { label:'Українська', short:'UA', d:{
+    /* 6.4.0 (2026-12-24), from the full app */ modeNumbered:"Нумеровані списки", hint_numbered:"Позначки списку (1., a., bonus 1.) стають підказками. Щоб розбити абзац самостійно, напишіть `1 `2 `3 там, де починається кожна частина.", cueReverse:"Відповідь → питання", cueLetters:"Пунктуація й великі літери", setupBtn:"← Налаштування", ttSetup:"Назад до налаштувань: текст, розбиття й підказка залишаються як є", setupT:"Повернутися до налаштувань?", setupBody:"Ваш набір тут буде скинуто. Текст, розбиття й підказка залишаються.", setupGo:"Повернутися до налаштувань", ownMake:"Додати тест", ownHint:"Натисніть на слово, щоб приховати його в тесті; натисніть ще раз, щоб показати.", cueOwn:"Тест",
     /* 6.3.0, practice (2026-12-24), unchecked until a native reader reads them */ setStumbles:"Хибні спроби знижують оцінку", setStumblesHint:"Перша хибна спроба на слові коштує половину цього слова, кожна наступна — половину того, що лишилося, навіть коли ви потім написали правильно. Друкарські описки ніколи не враховуються.", setStrictReveal:"Суворий показ", setStrictRevealHint:"Текст знову ховається через 2 секунди, а блок стирається, тож його треба почати знову.", setThreeStrikes:"Почати знову після 3 хибних спроб", setThreeStrikesHint:"Блок стирається, якщо те саме слово тричі поспіль написано хибно.", revealErased:"Текст було показано. Почніть блок знову.", threeErased:"Тричі поспіль хибно. Почніть блок знову.", heatTitle:"Де ви спотикалися", heatHint:"Чим яскравіший колір, тим більше хибних спроб.", stBefore:"Точність до хибних спроб", lineTime:"час рядка:", lineBest:"найкращий час {t}", newBest:"новий рекорд", lineTimeTip:"Відлік починається з першої літери. Зітріть рядок, щоб почати знову. Найкращий час зараховується за весь рядок без жодної помилки, надрукований без погляду на текст.", thTime:"Час", thBest:"Найкраще", readBlocks:"Прочитати блоки",
     /* 6.3.0 (2026-12-24), unchecked until a native reader reads them */ offReady:"Збережено на цьому пристрої: відкривається без інтернету й підключається лише тоді, коли ви перевіряєте нову версію.", offNotYet:"Поки не збережено на цьому пристрої. Побудьте в мережі трохи, потім загляньте сюди ще раз.", updCheck:"Перевірити нову версію", updNone:"У вас найновіша версія.", updFail:"Немає зв’язку. Нічого не змінено.", instOnce:"На iPhone або iPad відкрийте Verbatim один раз з нового значка, поки є зв’язок: значок зберігає власну копію.",
     /* 6.0.0 (2026-11-20), unchecked */ whatsNewLabel:"нове у Verbatim 6", whatsNewBody:"Бібліотеки більше немає: вебсторінка не може по-справжньому захистити те, що зберігає, тож ця версія нічого не лишає після закриття вкладки. Щоб зберігати тексти, користуйтеся повною версією Verbatim. Нове: бульбашки слів, перемішані фрази, «Перемішати», 🔥 щоб спалити сесію, оновлення сторінки зберігає сесію, і ⚙ Налаштування.", bubUndone:"Останній хід скасовано", bubFirstRight:"правильно з першого разу {n}%",
@@ -10326,7 +10897,6 @@ const LANGS = {
     fmtQ2:'одразу після нього в режимі «Запитання-відповідь».',
     fmtMulti1:'Багаточастинна нумерація на кшталт',
     fmtMulti2:'переноситься і в запитання, і у відповідь, наприклад:',
-    fmtNote:'Інші формати, як-от «1.», «(1)» чи «[1]», не розпізнаються — дотримання позначок вище робить розбиття передбачуваним.',
     scTitle:'Комбінації клавіш',
     scEnter:'оцінити й наступний блок',
     scNext:'наступний блок',
@@ -10431,6 +11001,7 @@ const LANGS = {
     howInstall:'Як установити?',
   }},
   'ar': { label:'العربية', short:'ع', rtl:true, d:{
+    /* 6.4.0 (2026-12-24), from the full app */ modeNumbered:"مرقمة", hint_numbered:"تصبح علامات القوائم (1.، a.، bonus 1.) تلميحات. لتقسم فقرة بنفسك، اكتب `1 `2 `3 عند بداية كل جزء.", cueReverse:"الجواب → السؤال", cueLetters:"الترقيم والحروف الكبيرة", setupBtn:"→ الإعداد", ttSetup:"العودة إلى الإعداد: النص والتقسيم والتلميح كما هي", setupT:"هل تعود إلى الإعداد؟", setupBody:"تحذف كتابتك هنا. يبقى النص والتقسيم والتلميح.", setupGo:"العودة إلى الإعداد", ownMake:"إضافة اختبار", ownHint:"انقر كلمة لإخفائها في الاختبار؛ وانقرها مرة أخرى لإظهارها.", cueOwn:"الاختبار",
     /* 6.3.0, practice (2026-12-24), unchecked until a native reader reads them */ setStumbles:"المحاولات الخاطئة تخفض التقييم", setStumblesHint:"أول محاولة خاطئة في كلمة تكلف نصف تلك الكلمة، وكل محاولة خاطئة تالية تكلف نصف ما تبقى، حتى لو صححتها. أخطاء الكتابة الطفيفة لا تحتسب أبدا.", setStrictReveal:"الإظهار الصارم", setStrictRevealHint:"يختفي النص مرة أخرى بعد ثانيتين، فيُمسح المقطع، فتبدأ من جديد.", setThreeStrikes:"ابدأ من جديد بعد 3 محاولات خاطئة", setThreeStrikesHint:"يُمسح المقطع عند ثلاث محاولات خاطئة متتالية على الكلمة نفسها.", revealErased:"تم إظهار النص. ابدأ المقطع من جديد.", threeErased:"ثلاث محاولات خاطئة متتالية. ابدأ المقطع من جديد.", heatTitle:"مواضع التعثر", heatHint:"كلما اشتد اللون، زادت المحاولات الخاطئة.", stBefore:"الدقة قبل المحاولات الخاطئة", lineTime:"وقت السطر:", lineBest:"أفضل وقت {t}", newBest:"أفضل وقت جديد", lineTimeTip:"يبدأ العداد مع أول حرف. امسح السطر لتبدأه من جديد. لا يحتسب أفضل وقت إلا لسطر كامل بلا خطأ، مكتوب دون النظر إلى النص.", thTime:"الوقت", thBest:"أفضل وقت", readBlocks:"اقرأ المقاطع",
     /* 6.3.0 (2026-12-24), unchecked until a native reader reads them */ offReady:"محفوظ على هذا الجهاز: يفتح دون الإنترنت، ولا يتصل إلا حين تتحقق من نسخة جديدة.", offNotYet:"غير محفوظ على هذا الجهاز بعد. ابق متصلا لحظة، ثم انظر هنا مرة أخرى.", updCheck:"تحقق من نسخة جديدة", updNone:"لديك أحدث نسخة.", updFail:"لا يوجد اتصال. لم يتغير شيء.", instOnce:"على iPhone أو iPad، افتح Verbatim مرة واحدة من أيقونته الجديدة وأنت متصل: تحتفظ الأيقونة بنسخة خاصة بها.",
     /* 2026-12-22, unchecked until a native reader reads them */
@@ -10681,7 +11252,6 @@ const LANGS = {
     fmtQ2:"مباشرة بعده في وضع الأسئلة والأجوبة.",
     fmtMulti1:"ترقيم متعدد الأجزاء مثل",
     fmtMulti2:"ينتقل إلى السؤال والجواب معا، على سبيل المثال:",
-    fmtNote:"لا تعرف تنسيقات أخرى مثل «1.» أو «(1)» أو «[1]» — التمسك بالعلامات أعلاه يبقي التقسيم متوقعا.",
     scTitle:"اختصارات لوحة المفاتيح",
     scEnter:"تقييم المقطع والانتقال للتالي",
     scNext:"المقطع التالي",
@@ -10755,6 +11325,7 @@ const LANGS = {
     howInstall:"كيف أثبته؟"
   }},
   'fa': { label:'فارسی', short:'فا', rtl:true, d:{
+    /* 6.4.0 (2026-12-24), from the full app */ modeNumbered:"شماره‌دار", hint_numbered:"نشانه‌های فهرست (1.، a.، bonus 1.) یادآور می‌شوند. برای تقسیم دستی یک پاراگراف، `1 `2 `3 را تایپ کنید، درست جایی که هر بخش شروع می‌شود.", cueReverse:"پاسخ → پرسش", cueLetters:"علائم نگارشی و بزرگی حروف", setupBtn:"→ راه‌اندازی", ttSetup:"بازگشت به راه‌اندازی: متن، تقسیم و یادآور همان‌طور که هستند", setupT:"به راه‌اندازی برگردیم؟", setupBody:"تایپ شما اینجا کنار گذاشته می‌شود. متن، تقسیم و یادآور باقی می‌مانند.", setupGo:"بازگشت به راه‌اندازی", ownMake:"افزودن آزمون", ownHint:"برای پنهان کردن واژه در آزمون روی آن کلیک کنید؛ دوباره کلیک کنید تا نمایش داده شود.", cueOwn:"آزمون",
     /* 6.3.0, practice (2026-12-24), unchecked until a native reader reads them */ setStumbles:"تلاش‌های نادرست نمره را کم می‌کنند", setStumblesHint:"نخستین تلاش نادرست برای هر واژه، نصف امتیاز همان واژه را می‌برد و هر تلاش نادرست بعدی، نصف آنچه مانده است، حتی اگر بعداً درستش کنید. لغزش‌های تایپی هرگز حساب نمی‌شوند.", setStrictReveal:"نمایش سخت‌گیرانه", setStrictRevealHint:"متن دو ثانیه بعد دوباره پنهان می‌شود و بخش پاک می‌شود، پس باید آن را از اول شروع کنید.", setThreeStrikes:"شروع دوباره پس از 3 تلاش نادرست", setThreeStrikesHint:"وقتی یک واژه‌ی یکسان سه بار پشت سر هم نادرست باشد، بخش پاک می‌شود.", revealErased:"متن نشان داده شد. بخش را دوباره از اول تایپ کنید.", threeErased:"سه بار پشت سر هم نادرست. بخش را دوباره از اول تایپ کنید.", heatTitle:"جاهایی که گیر کردید", heatHint:"هرچه رنگ پررنگ‌تر باشد، تلاش‌های نادرست بیشتر بوده است.", stBefore:"دقت پیش از تلاش‌های نادرست", lineTime:"زمان خط:", lineBest:"بهترین زمان {t}", newBest:"بهترین زمان تازه", lineTimeTip:"زمان با اولین حرف شروع می‌شود. برای شروع دوباره، خط را پاک کنید. بهترین زمان فقط برای کل خطی حساب می‌شود که بدون اشتباه و بدون دیدن متن تایپ شده باشد.", thTime:"زمان", thBest:"بهترین زمان", readBlocks:"بخش‌ها را بخوانید",
     /* 6.3.0 (2026-12-24), unchecked until a native reader reads them */ offReady:"روی این دستگاه ذخیره شده: بدون اینترنت باز می‌شود، و فقط وقتی نسخه‌ی تازه را بررسی می‌کنید وصل می‌شود.", offNotYet:"هنوز روی این دستگاه ذخیره نشده. لحظه‌ای متصل بمانید، سپس دوباره اینجا را نگاه کنید.", updCheck:"بررسی نسخه‌ی تازه", updNone:"جدیدترین نسخه را دارید.", updFail:"اتصال برقرار نیست. چیزی تغییر نکرد.", instOnce:"روی iPhone یا iPad، یک‌بار هنگام اتصال، Verbatim را از آیکون تازه‌اش باز کنید: آیکون نسخه‌ای از خودش را نگه می‌دارد.",
     /* 2026-12-22, unchecked until a native reader reads them */
@@ -11005,7 +11576,6 @@ const LANGS = {
     fmtQ2:"درست پس از آن در حالت پرسش و پاسخ.",
     fmtMulti1:"شماره‌گذاری چندبخشی مانند",
     fmtMulti2:"به پرسش و پاسخ هر دو منتقل می‌شود، برای نمونه:",
-    fmtNote:"قالب‌های دیگری مانند «1.»، «(1)» یا «[1]» شناسایی نمی‌شوند — پایبند ماندن به نشانه‌های بالا، تقسیم را قابل پیش‌بینی نگه می‌دارد.",
     scTitle:"میانبرهای صفحه‌کلید",
     scEnter:"نمره دادن و بخش بعدی",
     scNext:"بخش بعدی",
@@ -11079,6 +11649,7 @@ const LANGS = {
     howInstall:"چطور آن را نصب کنم؟"
   }},
   'he': { label:'עברית', short:'עב', rtl:true, d:{
+    /* 6.4.0 (2026-12-24), from the full app */ modeNumbered:"ממוספר", hint_numbered:"סימני רשימה (1., a., bonus 1.) הופכים לרמזים. לחלק פסקה ידנית, מקלידים `1 `2 `3 בתחילת כל חלק.", cueReverse:"תשובה → שאלה", cueLetters:"פיסוק ואותיות גדולות", setupBtn:"→ הכנה", ttSetup:"חזרה להכנה: הטקסט, הפיצול והרמז יישארו כמו שהם", setupT:"לחזור להכנה?", setupBody:"ההקלדה כאן תימחק. הטקסט, הפיצול והרמז יישארו.", setupGo:"חזרה להכנה", ownMake:"הוספת מבחן", ownHint:"ללחוץ על מילה כדי להסתיר אותה במבחן; ללחוץ שוב כדי להציג אותה.", cueOwn:"מבחן",
     /* 6.3.0, practice (2026-12-24), unchecked until a native reader reads them */ setStumbles:"ניסיונות שגויים מורידים את הציון", setStumblesHint:"ניסיון שגוי ראשון במילה עולה חצי מערכה, וכל ניסיון שגוי נוסף — חצי ממה שנותר, גם אם המילה תוקנה אחר כך. טעויות הקלדה לעולם אינן נספרות.", setStrictReveal:"חשיפה קפדנית", setStrictRevealHint:"הטקסט מתכסה שוב אחרי 2 שניות, והקטע נמחק, ולכן מתחילים אותו מחדש.", setThreeStrikes:"התחלה מחדש אחרי 3 ניסיונות שגויים", setThreeStrikesHint:"הקטע נמחק כשאותה מילה נכשלת שלוש פעמים ברצף.", revealErased:"הטקסט הוצג. מתחילים את הקטע מחדש.", threeErased:"שלוש טעויות ברצף. מתחילים את הקטע מחדש.", heatTitle:"מקומות הקושי", heatHint:"ככל שהצבע חזק יותר, כך יש יותר ניסיונות שגויים.", stBefore:"דיוק לפני ניסיונות שגויים", lineTime:"זמן שורה:", lineBest:"הזמן הטוב ביותר {t}", newBest:"שיא חדש", lineTimeTip:"הזמן מתחיל עם האות הראשונה. כדי להתחיל מחדש, למחוק את השורה. הזמן הטוב ביותר נספר לשורה שלמה בלי שום טעות, שהוקלדה בלי לראות את הטקסט.", thTime:"זמן", thBest:"שיא", readBlocks:"לקרוא את הקטעים",
     /* 6.3.0 (2026-12-24), unchecked until a native reader reads them */ offReady:"נשמר במכשיר הזה: אפשר לפתוח בלי אינטרנט, והחיבור לאינטרנט נעשה רק כשבודקים אם יש גרסה חדשה.", offNotYet:"עדיין לא נשמר במכשיר הזה. כדאי להתחבר לרגע, ואז לבדוק שוב כאן.", updCheck:"לבדוק אם יש גרסה חדשה", updNone:"הגרסה החדשה ביותר כבר מותקנת.", updFail:"אין חיבור. שום דבר לא השתנה.", instOnce:"ב-iPhone או ב-iPad, כדאי לפתוח את Verbatim פעם אחת מהסמל החדש, כשיש חיבור: הסמל שומר עותק משלו.",
     /* 2026-12-22, unchecked until a native reader reads them */
@@ -11329,7 +11900,6 @@ const LANGS = {
     fmtQ2:"מיד אחריה במצב Q & A.",
     fmtMulti1:"מספור רב-חלקי כמו",
     fmtMulti2:"עובר גם לשאלה וגם לתשובה, למשל:",
-    fmtNote:"פורמטים אחרים כמו \"1.\", \"(1)\", או \"[1]\" לא מזוהים — שמירה על הסימנים שלמעלה מבטיחה פיצול צפוי.",
     scTitle:"קיצורי מקלדת",
     scEnter:"דירוג והקטע הבא",
     scNext:"הקטע הבא",
@@ -11403,6 +11973,7 @@ const LANGS = {
     howInstall:"איך מתקינים את זה?"
   }},
   'ur': { label:'اردو', short:'اردو', rtl:true, d:{
+    /* 6.4.0 (2026-12-24), from the full app */ modeNumbered:"نمبر والے", hint_numbered:"فہرست کے نشانات (1.، a.، bonus 1.) اشارے بن جاتے ہیں۔ پیراگراف خود تقسیم کرنے کے لیے، جہاں ہر حصہ شروع ہو وہاں `1 `2 `3 لکھیں۔", cueReverse:"جواب → سوال", cueLetters:"رموزِ اوقاف اور بڑے حروف", setupBtn:"→ سیٹ اپ", ttSetup:"سیٹ اپ پر واپس: متن، تقسیم اور اشارہ جیسے ہیں ویسے رہیں گے", setupT:"سیٹ اپ پر واپس جائیں؟", setupBody:"یہاں آپ کا لکھا ہوا ضائع ہو جائے گا۔ متن، تقسیم اور اشارہ برقرار رہیں گے۔", setupGo:"سیٹ اپ پر واپس", ownMake:"ٹیسٹ شامل کریں", ownHint:"ٹیسٹ میں چھپانے کے لیے لفظ پر کلک کریں؛ دوبارہ کلک سے ظاہر ہو جائے گا۔", cueOwn:"ٹیسٹ",
     /* 6.3.0, practice (2026-12-24), unchecked until a native reader reads them */ setStumbles:"غلط کوششوں سے نمبر کم ہوں", setStumblesHint:"کسی لفظ پر پہلی غلط کوشش اس لفظ کے نمبر کا آدھا کاٹ لیتی ہے، ہر اگلی باقی بچے نمبر کا آدھا، چاہے آپ بعد میں درست لکھ دیں۔ ٹائپنگ کی چھوٹی غلطیاں کبھی شمار نہیں ہوتیں۔", setStrictReveal:"متن دکھائیں: سخت", setStrictRevealHint:"متن 2 سیکنڈ بعد دوبارہ چھپ جاتا ہے اور حصہ مٹا دیا جاتا ہے، اس لیے اسے شروع سے لکھنا ہوگا۔", setThreeStrikes:"3 غلط کوششوں کے بعد دوبارہ شروع", setThreeStrikesHint:"ایک ہی لفظ مسلسل تین بار غلط ہو تو حصہ مٹا دیا جاتا ہے۔", revealErased:"متن دکھایا گیا۔ حصہ دوبارہ شروع کریں۔", threeErased:"مسلسل تین بار غلط۔ حصہ دوبارہ شروع کریں۔", heatTitle:"جہاں آپ اٹکے", heatHint:"رنگ جتنا گہرا ہو، غلط کوششیں اتنی زیادہ۔", stBefore:"غلط کوششوں سے پہلے درستی", lineTime:"سطر کا وقت:", lineBest:"بہترین وقت {t}", newBest:"نیا بہترین وقت", lineTimeTip:"وقت پہلے حرف سے شروع ہوتا ہے۔ دوبارہ شروع کرنے کے لیے سطر مٹا دیں۔ بہترین وقت صرف ایسی پوری سطر کا شمار ہوتا ہے جو بغیر غلطی کے، متن دیکھے بغیر لکھی گئی ہو۔", thTime:"وقت", thBest:"بہترین وقت", readBlocks:"حصے پڑھیں",
     /* 6.3.0 (2026-12-24), unchecked until a native reader reads them */ offReady:"اس آلے پر محفوظ ہے: یہ انٹرنیٹ کے بغیر کھلتا ہے، اور صرف تب جڑتا ہے جب آپ نئے ورژن کی جانچ کریں۔", offNotYet:"ابھی اس آلے پر محفوظ نہیں ہوا۔ کچھ دیر جڑے رہیں، پھر یہاں دوبارہ دیکھیں۔", updCheck:"نئے ورژن کی جانچ کریں", updNone:"آپ کے پاس سب سے نیا ورژن ہے۔", updFail:"کوئی کنکشن نہیں۔ کچھ بھی تبدیل نہیں ہوا۔", instOnce:"iPhone یا iPad پر، کنکشن ہونے کی حالت میں ایک بار Verbatim کو اس کے نئے آئیکن سے کھولیں: آئیکن اپنی ایک کاپی رکھتا ہے۔",
     /* 2026-12-22, unchecked until a native reader reads them */
@@ -11653,7 +12224,6 @@ const LANGS = {
     fmtQ2:"سوال و جواب موڈ میں اس کے فوراً بعد۔",
     fmtMulti1:"کثیر حصوں والا نمبر جیسے",
     fmtMulti2:"سوال اور جواب دونوں تک جاتا ہے، مثلاً:",
-    fmtNote:"“1.”، “(1)”، یا “[1]” جیسے دوسرے فارمیٹ نہیں پہچانے جاتے — اوپر کے نشانات پر قائم رہنے سے تقسیم قابلِ پیش گوئی رہتی ہے۔",
     scTitle:"کی بورڈ کے شارٹ کٹ",
     scEnter:"نمبر دیں اور اگلا حصہ",
     scNext:"اگلا حصہ",
@@ -11727,6 +12297,7 @@ const LANGS = {
     howInstall:"اسے کیسے انسٹال کروں؟"
   }},
   'th': { label:'ไทย', short:'ไทย', d:{
+    /* 6.4.0 (2026-12-24), from the full app */ modeNumbered:"มีเลขกำกับ", hint_numbered:"เครื่องหมายรายการ (1., a., bonus 1.) จะกลายเป็นคำใบ้ หากต้องการแบ่งย่อหน้าเอง ให้พิมพ์ `1 `2 `3 ตรงจุดเริ่มต้นของแต่ละส่วน", cueReverse:"คำตอบ → คำถาม", cueLetters:"เครื่องหมายวรรคตอนและอักษรตัวใหญ่", setupBtn:"← การเตรียม", ttSetup:"กลับไปหน้าการเตรียม ข้อความ การแบ่ง และคำใบ้ยังคงอยู่ตามเดิม", setupT:"กลับไปหน้าการเตรียมไหม?", setupBody:"สิ่งที่พิมพ์ไว้ที่นี่จะถูกทิ้ง ข้อความ การแบ่ง และคำใบ้ยังคงอยู่", setupGo:"กลับไปการเตรียม", ownMake:"เพิ่มแบบทดสอบ", ownHint:"คลิกคำเพื่อซ่อนในแบบทดสอบ คลิกอีกครั้งเพื่อแสดง", cueOwn:"แบบทดสอบ",
     /* 6.3.0, practice (2026-12-24), unchecked until a native reader reads them */ setStumbles:"การเดาผิดลดคะแนน", setStumblesHint:"การเดาผิดครั้งแรกต่อคำหนึ่งจะหักครึ่งหนึ่งของคำนั้น ครั้งถัดไปแต่ละครั้งหักครึ่งหนึ่งของส่วนที่เหลือ แม้ภายหลังคุณจะพิมพ์ถูกแล้วก็ตาม ข้อผิดเล็กน้อยจากการพิมพ์ไม่เคยถูกนับ", setStrictReveal:"แสดงแบบเข้มงวด", setStrictRevealHint:"ข้อความจะซ่อนอีกครั้งหลังจาก 2 วินาที และบล็อกจะถูกลบ คุณจึงต้องเริ่มใหม่", setThreeStrikes:"เริ่มใหม่หลังผิด 3 ครั้ง", setThreeStrikesHint:"บล็อกจะถูกลบเมื่อคำเดิมผิดติดกันสามครั้ง", revealErased:"แสดงข้อความแล้ว เริ่มบล็อกนี้ใหม่", threeErased:"ผิดติดกันสามครั้ง เริ่มบล็อกนี้ใหม่", heatTitle:"จุดที่คุณติดขัด", heatHint:"ยิ่งสีเข้มมาก ยิ่งเดาผิดหลายครั้ง", stBefore:"ความแม่นยำก่อนเดาผิด", lineTime:"เวลาของบรรทัด:", lineBest:"เวลาที่ดีที่สุด {t}", newBest:"สถิติใหม่", lineTimeTip:"เริ่มนับเมื่อพิมพ์ตัวอักษรแรก ลบบรรทัดเพื่อเริ่มใหม่ได้ เวลาที่ดีที่สุดนับเฉพาะตอนที่พิมพ์ทั้งบรรทัดได้ถูกต้องไม่มีข้อผิดพลาด และไม่ได้ดูข้อความ", thTime:"เวลา", thBest:"ดีที่สุด", readBlocks:"อ่านบล็อก",
     /* 6.3.0 (2026-12-24), unchecked until a native reader reads them */ offReady:"บันทึกไว้ในเครื่องนี้แล้ว เปิดได้โดยไม่ต้องใช้อินเทอร์เน็ต และจะเชื่อมต่อเฉพาะตอนที่คุณตรวจหาเวอร์ชันใหม่", offNotYet:"ยังไม่ได้บันทึกไว้ในเครื่องนี้ ให้เชื่อมต่ออินเทอร์เน็ตไว้สักครู่ แล้วกลับมาดูที่นี่อีกครั้ง", updCheck:"ตรวจหาเวอร์ชันใหม่", updNone:"คุณใช้เวอร์ชันล่าสุดอยู่แล้ว", updFail:"เชื่อมต่อไม่ได้ ไม่มีอะไรถูกเปลี่ยนแปลง", instOnce:"บน iPhone หรือ iPad ให้เปิด Verbatim จากไอคอนใหม่หนึ่งครั้งขณะเชื่อมต่ออินเทอร์เน็ต ไอคอนจะเก็บสำเนาของตัวเองไว้",
     /* 2026-12-22, unchecked until a native reader reads them */
@@ -11977,7 +12548,6 @@ const LANGS = {
     fmtQ2:"ตามหลังทันทีในโหมดคำถามและคำตอบ",
     fmtMulti1:"การนับเลขหลายส่วนอย่าง",
     fmtMulti2:"จะส่งผ่านไปทั้งคำถามและคำตอบ เช่น:",
-    fmtNote:"รูปแบบอื่นอย่าง \"1.\", \"(1)\" หรือ \"[1]\" ไม่ได้รับการรู้จัก การใช้เครื่องหมายข้างบนอย่างสม่ำเสมอจะทำให้การแบ่งคาดเดาได้",
     scTitle:"แป้นพิมพ์ลัด",
     scEnter:"ให้คะแนนและไปบล็อกถัดไป",
     scNext:"บล็อกถัดไป",
@@ -12051,6 +12621,7 @@ const LANGS = {
     howInstall:"ติดตั้งอย่างไร?"
   }},
   'ta': { label:'தமிழ்', short:'தமி', d:{
+    /* 6.4.0 (2026-12-24), from the full app */ modeNumbered:"எண்ணிட்டவை", hint_numbered:"பட்டியல் குறிகள் (1., a., bonus 1.) நினைவூட்டல்களாகும். பத்தியை நீங்களே பிரிக்க விரும்பினால், ஒவ்வொரு பகுதி தொடங்கும் இடத்திலும் `1 `2 `3 என எழுதுங்கள்.", cueReverse:"பதில் → கேள்வி", cueLetters:"நிறுத்தக்குறிகளும் பெரிய எழுத்துகளும்", setupBtn:"← அமைவு", ttSetup:"அமைவுக்குத் திரும்பு: உரை, பிரிப்பு மற்றும் நினைவூட்டல் அப்படியே இருக்கும்", setupT:"அமைவுக்குத் திரும்பவா?", setupBody:"இங்கு நீங்கள் தட்டச்சு செய்தது நீக்கப்படும். உரை, பிரிப்பு மற்றும் நினைவூட்டல் அப்படியே இருக்கும்.", setupGo:"அமைவுக்குத் திரும்பு", ownMake:"சோதனையைச் சேர்", ownHint:"சோதனையில் மறைக்க ஒரு சொல்லைக் கிளிக் செய்யுங்கள்; காட்ட மீண்டும் கிளிக் செய்யுங்கள்.", cueOwn:"சோதனை",
     /* 6.3.0, practice (2026-12-24), unchecked until a native reader reads them */ setStumbles:"தவறான முயற்சிகள் மதிப்பெண்ணைக் குறைக்கும்", setStumblesHint:"ஒரு சொல்லில் முதல் தவறான முயற்சி அச்சொல்லின் பாதியை இழக்கச் செய்யும்; அதன் பின் ஒவ்வொரு தவறும் மீதியின் பாதியை இழக்கச் செய்யும், நீங்கள் பின்னர் சரியாகச் சொன்னாலும் கூட. தட்டச்சுப் பிழைகள் ஒருபோதும் கணக்கிடப்படாது.", setStrictReveal:"கண்டிப்பான காட்டல்", setStrictRevealHint:"உரை 2 வினாடிகளுக்குப் பின் மீண்டும் மறைந்துவிடும், பகுதியும் அழிக்கப்படும்; எனவே பகுதியை முதலிலிருந்து மீண்டும் தொடங்க வேண்டும்.", setThreeStrikes:"3 தவறுகளுக்குப் பின் மறுதொடக்கம்", setThreeStrikesHint:"ஒரே சொல் தொடர்ந்து மூன்று முறை தவறினால் பகுதி அழிக்கப்படும்.", revealErased:"உரை காட்டப்பட்டது. பகுதியை முதலிலிருந்து மீண்டும் தொடங்குங்கள்.", threeErased:"தொடர்ந்து மூன்று முறை தவறியது. பகுதியை முதலிலிருந்து மீண்டும் தொடங்குங்கள்.", heatTitle:"எங்கே தடுமாறினீர்கள்", heatHint:"நிறம் எவ்வளவு அடர்வாக உள்ளதோ, அவ்வளவு தவறான முயற்சிகள் அதிகம்.", stBefore:"தவறான முயற்சிகளுக்கு முன் துல்லியம்", lineTime:"வரி நேரம்:", lineBest:"சிறந்த நேரம் {t}", newBest:"புதிய சிறந்தது", lineTimeTip:"முதல் எழுத்தைத் தட்டச்சு செய்ததும் தொடங்கும். மீண்டும் தொடங்க வரியை அழித்துவிடுங்கள். சிறந்த நேரத்தில் கணக்கிடப்படுவது, எந்தத் தவறும் இல்லாமல், உரையைப் பார்க்காமல் தட்டச்சு செய்த முழு வரி மட்டுமே.", thTime:"நேரம்", thBest:"சிறந்தது", readBlocks:"பகுதிகளைப் படியுங்கள்",
     /* 6.3.0 (2026-12-24), unchecked until a native reader reads them */ offReady:"இந்தச் சாதனத்தில் சேமிக்கப்பட்டது: இணையம் இல்லாமலும் திறக்கும்; புதிய பதிப்பைச் சரிபார்க்க நீங்கள் கேட்கும்போது மட்டுமே இணையத்துடன் இணையும்.", offNotYet:"இந்தச் சாதனத்தில் இன்னும் சேமிக்கப்படவில்லை. சிறிது நேரம் இணைப்பிலேயே இருங்கள், பின்னர் மீண்டும் இங்கே பாருங்கள்.", updCheck:"புதிய பதிப்பைச் சரிபாருங்கள்", updNone:"உங்களிடம் மிகப் புதிய பதிப்பு உள்ளது.", updFail:"இணைப்பு இல்லை. எதுவும் மாற்றப்படவில்லை.", instOnce:"iPhone அல்லது iPad இல் இணைப்புடன் Verbatim-ஐ அதன் புதிய ஐகானிலிருந்து ஒருமுறை திறவுங்கள்: அந்த ஐகான் தனக்கென ஒரு நகலை வைத்திருக்கும்.",
     /* 2026-12-22, unchecked until a native reader reads them */
@@ -12301,7 +12872,6 @@ const LANGS = {
     fmtQ2:"கேள்வி-பதில் பயன்முறையில் அதற்கு உடனே.",
     fmtMulti1:"இது போன்ற பல-பகுதி எண்ணிடுதல்",
     fmtMulti2:"கேள்விக்கும் பதிலுக்கும் இரண்டுக்கும் தொடரும், எடுத்துக்காட்டாக:",
-    fmtNote:"\"1.\", \"(1)\", அல்லது \"[1]\" போன்ற பிற வடிவங்கள் அடையாளம் காணப்படுவதில்லை — மேலே உள்ள குறிகளைக் கடைப்பிடிப்பது பிரிப்பை முன்கணிக்கக்கூடியதாக வைக்கும்.",
     scTitle:"விசைப்பலகை குறுக்குவழிகள்",
     scEnter:"மதிப்பெண் & அடுத்த பகுதி",
     scNext:"அடுத்த பகுதி",
@@ -12375,6 +12945,7 @@ const LANGS = {
     howInstall:"இதை எப்படி நிறுவுவது?"
   }},
   'bn': { label:'বাংলা', short:'বাং', d:{
+    /* 6.4.0 (2026-12-24), from the full app */ modeNumbered:"নম্বর দেওয়া", hint_numbered:"তালিকার নম্বর (1., a., bonus 1.) সংকেত হয়ে যায়। নিজে অনুচ্ছেদ ভাগ করতে চাইলে যেখানে প্রতিটি অংশ শুরু হয় সেখানে `1 `2 `3 লিখুন।", cueReverse:"উত্তর → প্রশ্ন", cueLetters:"যতিচিহ্ন ও বড় হাতের অক্ষর", setupBtn:"← সেটআপ", ttSetup:"সেটআপে ফিরুন: লেখা, ভাগ ও সংকেত যেমন আছে তেমনই থাকবে", setupT:"সেটআপে ফিরবেন?", setupBody:"এখানে আপনার টাইপ করা বাদ যাবে। লেখা, ভাগ ও সংকেত থাকবে।", setupGo:"সেটআপে ফিরুন", ownMake:"একটি টেস্ট যোগ করুন", ownHint:"টেস্টে শব্দটি লুকাতে এতে ক্লিক করুন; আবার ক্লিক করলে দেখাবে।", cueOwn:"টেস্ট",
     /* 6.3.0, practice (2026-12-24), unchecked until a native reader reads them */ setStumbles:"ভুল চেষ্টায় মূল্যায়ন কমে", setStumblesHint:"কোনো শব্দে প্রথম ভুল চেষ্টায় সেই শব্দের অর্ধেক নম্বর কাটা যায়, এরপর প্রতিটি ভুলে বাকির অর্ধেক কাটা যায়, ঠিক করে লিখলেও। টাইপের ছোটখাটো ভুল কখনও গোনা হয় না।", setStrictReveal:"কঠোর দেখানো", setStrictRevealHint:"2 সেকেন্ড পরে লেখা আবার লুকিয়ে যায়, আর অংশটি মুছে যায়, তাই আবার শুরু করতে হয়।", setThreeStrikes:"3 ভুলের পর আবার শুরু", setThreeStrikesHint:"একই শব্দে পরপর তিনবার ভুল হলে অংশটি মুছে যায়।", revealErased:"লেখা দেখানো হয়েছে। অংশটি আবার শুরু করুন।", threeErased:"পরপর তিনবার ভুল হয়েছে। অংশটি আবার শুরু করুন।", heatTitle:"যেখানে আটকে গেছেন", heatHint:"রং যত গাঢ়, ভুল চেষ্টা তত বেশি।", stBefore:"ভুল চেষ্টার আগের নির্ভুলতা", lineTime:"লাইনের সময়:", lineBest:"সেরা সময় {t}", newBest:"নতুন সেরা", lineTimeTip:"প্রথম অক্ষর টাইপ করলেই শুরু হয়। আবার শুরু করতে লাইনটি মুছে ফেলুন। সেরা সময় গোনা হয় শুধু এমন পুরো লাইনের, যাতে কোনো ভুল নেই আর লেখাটি না দেখে টাইপ করা হয়েছে।", thTime:"সময়", thBest:"সেরা", readBlocks:"অংশগুলো পড়ুন",
     /* 6.3.0 (2026-12-24), unchecked until a native reader reads them */ offReady:"এই ডিভাইসে সংরক্ষিত: ইন্টারনেট ছাড়াই খুলবে, এবং নতুন সংস্করণ দেখতে আপনি চাইলে তবেই সংযুক্ত হবে।", offNotYet:"এই ডিভাইসে এখনও সংরক্ষিত নয়। কিছুক্ষণ সংযুক্ত থাকুন, তারপর আবার এখানে দেখুন।", updCheck:"নতুন সংস্করণ আছে কিনা দেখুন", updNone:"আপনার কাছে সবচেয়ে নতুন সংস্করণ আছে।", updFail:"সংযোগ নেই। কিছুই বদলানো হয়নি।", instOnce:"iPhone বা iPad-এ, সংযুক্ত অবস্থায় এর নতুন আইকন থেকে Verbatim একবার খুলুন: আইকনটি নিজের একটি কপি রাখে।",
     /* 2026-12-22, unchecked until a native reader reads them */
@@ -12625,7 +13196,6 @@ const LANGS = {
     fmtQ2:"প্রশ্ন ও উত্তর মোডে তার ঠিক পরে।",
     fmtMulti1:"বহু-অংশের নম্বর যেমন",
     fmtMulti2:"প্রশ্ন ও উত্তর দুটোতেই চলে, যেমন:",
-    fmtNote:"\"1.\", \"(1)\" বা \"[1]\"-এর মতো অন্য ফরম্যাট চেনা হয় না — উপরের চিহ্নগুলোতে লেগে থাকলে ভাগ অনুমানযোগ্য থাকে।",
     scTitle:"কিবোর্ড শর্টকাট",
     scEnter:"মূল্যায়ন করে পরবর্তী অংশ",
     scNext:"পরবর্তী অংশ",
@@ -12699,6 +13269,7 @@ const LANGS = {
     howInstall:"কীভাবে ইনস্টল করব?"
   }},
   'te': { label:'తెలుగు', short:'తెలు', d:{
+    /* 6.4.0 (2026-12-24), from the full app */ modeNumbered:"సంఖ్యాంకితం", hint_numbered:"జాబితా గుర్తులు (1., a., bonus 1.) సూచనలుగా మారతాయి. మీరే పేరాను విభజించాలనుకుంటే, ప్రతి భాగం మొదలయ్యే చోట `1 `2 `3 అని రాయండి.", cueReverse:"సమాధానం → ప్రశ్న", cueLetters:"విరామ చిహ్నాలు మరియు పెద్ద అక్షరాలు", setupBtn:"← అమరిక", ttSetup:"అమరికకు తిరిగి వెళ్లండి: పాఠం, విభజన మరియు సూచన ఉన్నట్లే ఉంటాయి", setupT:"అమరికకు తిరిగి వెళ్లాలా?", setupBody:"ఇక్కడ మీరు టైప్ చేసినది తొలగించబడుతుంది. పాఠం, విభజన మరియు సూచన అలాగే ఉంటాయి.", setupGo:"అమరికకు వెళ్లండి", ownMake:"పరీక్ష జోడించండి", ownHint:"పరీక్షలో దాచడానికి పదంపై క్లిక్ చేయండి; మళ్లీ చూపడానికి మళ్లీ క్లిక్ చేయండి.", cueOwn:"పరీక్ష",
     /* 6.3.0, practice (2026-12-24), unchecked until a native reader reads them */ setStumbles:"తప్పు ప్రయత్నాలు మూల్యాంకనాన్ని తగ్గిస్తాయి", setStumblesHint:"ఒక పదంపై మొదటి తప్పు ప్రయత్నం ఆ పదంలో సగాన్ని తగ్గిస్తుంది; ఆ తర్వాత ప్రతి తప్పు మిగిలిన దానిలో సగాన్ని తగ్గిస్తుంది, మీరు తర్వాత సరిగ్గా చెప్పినా సరే. టైపింగ్ పొరపాట్లు ఎప్పుడూ లెక్కలోకి రావు.", setStrictReveal:"కఠినమైన చూపు", setStrictRevealHint:"పాఠం 2 సెకన్ల తర్వాత మళ్లీ దాగిపోతుంది, భాగం తుడిచివేయబడుతుంది, కాబట్టి మీరు మొదటి నుండి మళ్లీ ప్రారంభించాలి.", setThreeStrikes:"3 తప్పుల తర్వాత మళ్లీ ప్రారంభం", setThreeStrikesHint:"అదే పదం వరుసగా మూడుసార్లు తప్పైతే భాగం తుడిచివేయబడుతుంది.", revealErased:"పాఠం చూపబడింది. భాగాన్ని మళ్లీ మొదలుపెట్టండి.", threeErased:"వరుసగా మూడుసార్లు తప్పైంది. భాగాన్ని మళ్లీ మొదలుపెట్టండి.", heatTitle:"ఎక్కడ తడబడ్డారు", heatHint:"రంగు ఎంత గాఢంగా ఉంటే, అంత ఎక్కువ తప్పు ప్రయత్నాలు.", stBefore:"తప్పు ప్రయత్నాలకు ముందు ఖచ్చితత్వం", lineTime:"పంక్తి సమయం:", lineBest:"ఉత్తమ సమయం {t}", newBest:"కొత్త ఉత్తమం", lineTimeTip:"మొదటి అక్షరం టైప్ చేయగానే మొదలవుతుంది. మళ్లీ ప్రారంభించడానికి పంక్తిని తుడిచివేయండి. ఉత్తమ సమయం లెక్కించేది ఎలాంటి తప్పు లేకుండా, పాఠాన్ని చూడకుండా టైప్ చేసిన పూర్తి పంక్తిని మాత్రమే.", thTime:"సమయం", thBest:"ఉత్తమం", readBlocks:"భాగాలను చదవండి",
     /* 6.3.0 (2026-12-24), unchecked until a native reader reads them */ offReady:"ఈ పరికరంలో సేవ్ చేయబడింది: ఇంటర్నెట్ లేకుండానే తెరుచుకుంటుంది, కొత్త వెర్షన్ ఉందో లేదో చూడమని మీరు అడిగినప్పుడు మాత్రమే కనెక్ట్ అవుతుంది.", offNotYet:"ఈ పరికరంలో ఇంకా సేవ్ కాలేదు. కొద్దిసేపు కనెక్ట్ అయి ఉండండి, ఆ తర్వాత మళ్లీ ఇక్కడ చూడండి.", updCheck:"కొత్త వెర్షన్ ఉందో చూడండి", updNone:"మీ దగ్గర అత్యంత కొత్త వెర్షన్ ఉంది.", updFail:"కనెక్షన్ లేదు. ఏదీ మార్చబడలేదు.", instOnce:"iPhone లేదా iPad లో, కనెక్ట్ అయి ఉన్నప్పుడు Verbatim ను దాని కొత్త ఐకాన్ నుండి ఒకసారి తెరవండి: ఆ ఐకాన్ దానికంటూ ఒక కాపీని ఉంచుకుంటుంది.",
     /* 2026-12-22, unchecked until a native reader reads them */
@@ -12949,7 +13520,6 @@ const LANGS = {
     fmtQ2:"ప్రశ్న & సమాధానం మోడ్లో దాని వెంటనే.",
     fmtMulti1:"బహుళ-భాగ సంఖ్యలు వంటివి",
     fmtMulti2:"ప్రశ్నకు మరియు సమాధానానికి రెండింటికీ చేరుతాయి, ఉదాహరణకు:",
-    fmtNote:"“1.”, “(1)”, లేదా “[1]” వంటి ఇతర ఫార్మాట్లు గుర్తించబడవు — పైన ఉన్న గుర్తులకు కట్టుబడి ఉంటే విభజన ఊహించదగినదిగా ఉంటుంది.",
     scTitle:"కీబోర్డ్ షార్ట్కట్లు",
     scEnter:"స్కోర్ చేసి తదుపరి భాగం",
     scNext:"తదుపరి భాగం",
@@ -13023,6 +13593,7 @@ const LANGS = {
     howInstall:"ఎలా ఇన్స్టాల్ చేయాలి?"
   }},
   'el': { label:'Ελληνικά', short:'EL', d:{
+    /* 6.4.0 (2026-12-24), from the full app */ modeNumbered:"Με αρίθμηση", hint_numbered:"Οι δείκτες λίστας (1., a., bonus 1.) γίνονται υποδείξεις. Για να κόψετε μια παράγραφο χειροκίνητα, πληκτρολογήστε `1 `2 `3 όπου αρχίζει κάθε μέρος.", cueReverse:"Απάντηση → ερώτηση", cueLetters:"Στίξη και κεφαλαία", setupBtn:"← Ρύθμιση", ttSetup:"Επιστροφή στη ρύθμιση: το κείμενο, ο διαχωρισμός και η υπόδειξη μένουν ως έχουν", setupT:"Επιστροφή στη ρύθμιση;", setupBody:"Η πληκτρολόγησή σας εδώ χάνεται. Το κείμενο, ο διαχωρισμός και η υπόδειξη μένουν.", setupGo:"Επιστροφή στη ρύθμιση", ownMake:"Προσθήκη δοκιμής", ownHint:"Πατήστε μια λέξη για να την κρύψετε στη δοκιμή· πατήστε την ξανά για να την εμφανίσετε.", cueOwn:"Δοκιμή",
     /* 6.3.0, practice (2026-12-24), unchecked until a native reader reads them */ setStumbles:"Οι λανθασμένες προσπάθειες μειώνουν τη βαθμολογία", setStumblesHint:"Η πρώτη λανθασμένη προσπάθεια σε μια λέξη αφαιρεί τη μισή βαθμολογία της λέξης, κάθε επόμενη τη μισή από ό,τι απομένει, ακόμη κι αν τη γράψετε σωστά στη συνέχεια. Τα μικρά λάθη πληκτρολόγησης δεν μετράνε ποτέ.", setStrictReveal:"Αυστηρή εμφάνιση", setStrictRevealHint:"Το κείμενο κρύβεται ξανά μετά από 2 δευτερόλεπτα και το τμήμα διαγράφεται, ώστε να το ξεκινήσετε από την αρχή.", setThreeStrikes:"Νέα αρχή μετά από 3 λάθη", setThreeStrikesHint:"Το τμήμα διαγράφεται όταν η ίδια λέξη γίνει λάθος τρεις φορές στη σειρά.", revealErased:"Το κείμενο εμφανίστηκε. Ξεκινήστε ξανά το τμήμα.", threeErased:"Τρία λάθη στη σειρά. Ξεκινήστε ξανά το τμήμα.", heatTitle:"Πού σκοντάψατε", heatHint:"Όσο πιο έντονο το χρώμα, τόσο περισσότερες λανθασμένες προσπάθειες.", stBefore:"Ακρίβεια πριν από τις λανθασμένες προσπάθειες", lineTime:"χρόνος γραμμής:", lineBest:"καλύτερος χρόνος {t}", newBest:"νέο ρεκόρ", lineTimeTip:"Ο χρόνος ξεκινά με το πρώτο γράμμα. Σβήστε τη γραμμή για να ξεκινήσει ξανά. Ο καλύτερος χρόνος μετράει μια ολόκληρη γραμμή χωρίς κανένα λάθος, πληκτρολογημένη χωρίς να βλέπετε το κείμενο.", thTime:"Χρόνος", thBest:"Καλύτερος", readBlocks:"Ανάγνωση των τμημάτων",
     /* 6.3.0 (2026-12-24), unchecked until a native reader reads them */ offReady:"Αποθηκευμένο σε αυτή τη συσκευή: ανοίγει χωρίς ίντερνετ και συνδέεται μόνο όταν ελέγχετε για νέα έκδοση.", offNotYet:"Δεν έχει αποθηκευτεί ακόμη σε αυτή τη συσκευή. Μείνετε σε σύνδεση για λίγο και μετά κοιτάξτε ξανά εδώ.", updCheck:"Έλεγχος για νέα έκδοση", updNone:"Έχετε τη νεότερη έκδοση.", updFail:"Δεν υπάρχει σύνδεση. Τίποτα δεν άλλαξε.", instOnce:"Σε iPhone ή iPad, ανοίξτε το Verbatim μία φορά από το νέο του εικονίδιο, όσο υπάρχει σύνδεση: το εικονίδιο κρατά δικό του αντίγραφο.",
     /* 2026-12-22, unchecked until a native reader reads them */
@@ -13273,7 +13844,6 @@ const LANGS = {
     fmtQ2:"αμέσως μετά από αυτήν στη λειτουργία Ε & Α.",
     fmtMulti1:"Η πολυεπίπεδη αρίθμηση, όπως",
     fmtMulti2:"περνά και στην ερώτηση και στην απάντηση, για παράδειγμα:",
-    fmtNote:"Άλλες μορφές, όπως το «1.», το «(1)» ή το «[1]», δεν αναγνωρίζονται — η τήρηση των δεικτών παραπάνω κρατά τον διαχωρισμό προβλέψιμο.",
     scTitle:"Συντομεύσεις πληκτρολογίου",
     scEnter:"βαθμολογία και επόμενο τμήμα",
     scNext:"επόμενο τμήμα",
@@ -13347,6 +13917,7 @@ const LANGS = {
     howInstall:"Πώς το εγκαθιστώ;"
   }},
   'hy': { label:'Հայերեն', short:'HY', d:{
+    /* 6.4.0 (2026-12-24), from the full app */ modeNumbered:"Համարակալված", hint_numbered:"Ցուցակի նշանները (1., a., bonus 1.) դառնում են հուշումներ։ Պարբերությունը ձեռքով բաժանելու համար գրեք `1 `2 `3 այնտեղ, որտեղ սկսվում է յուրաքանչյուր մաս։", cueReverse:"Պատասխան → հարց", cueLetters:"Կետադրություն և մեծատառեր", setupBtn:"← Նախապատրաստում", ttSetup:"Վերադառնալ նախապատրաստմանը։ Տեքստը, բաժանումը և հուշումը կմնան այնպես, ինչպես կան", setupT:"Վերադառնալ նախապատրաստմանը՞", setupBody:"Այստեղ ձեր մուտքագրածը կկորի։ Տեքստը, բաժանումը և հուշումը կմնան։", setupGo:"Վերադառնալ նախապատրաստմանը", ownMake:"Ավելացնել թեստ", ownHint:"Սեղմեք բառը՝ թեստում թաքցնելու համար։ Կրկին սեղմեք՝ ցույց տալու համար։", cueOwn:"Թեստ",
     /* 6.3.0, practice (2026-12-24), unchecked until a native reader reads them */ setStumbles:"Սխալ փորձերը իջեցնում են գնահատականը", setStumblesHint:"Բառի առաջին սխալ փորձը հանում է այդ բառի կեսը, յուրաքանչյուր հաջորդը՝ մնացած մասի կեսը, նույնիսկ եթե հետո ճիշտ եք գրել։ Մուտքագրման թեթև սխալները երբեք չեն հաշվվում։", setStrictReveal:"Ցույց տալ տեքստը՝ խիստ", setStrictRevealHint:"Տեքստը 2 վայրկյան հետո նորից թաքնվում է, և հատվածը ջնջվում է, որ սկսեք այն նորից։", setThreeStrikes:"Սկսել նորից 3 սխալից հետո", setThreeStrikesHint:"Հատվածը ջնջվում է, երբ նույն բառը երեք անգամ անընդմեջ սխալվում է։", revealErased:"Տեքստը ցույց տրվեց։ Սկսեք հատվածը նորից։", threeErased:"Երեք անգամ անընդմեջ սխալ։ Սկսեք հատվածը նորից։", heatTitle:"Որտեղ սայթաքեցիք", heatHint:"Որքան ուժեղ է գույնը, այնքան շատ են սխալ փորձերը։", stBefore:"Ճշտությունը մինչև սխալ փորձերը", lineTime:"տողի ժամանակը՝", lineBest:"լավագույն ժամանակը {t}", newBest:"նոր ռեկորդ", lineTimeTip:"Ժամանակը սկսվում է առաջին տառից։ Նորից սկսելու համար ջնջեք տողը։ Լավագույն ժամանակը հաշվվում է ամբողջ տողի համար, որը մուտքագրված է առանց սխալի և առանց տեքստին նայելու։", thTime:"Ժամանակ", thBest:"Լավագույնը", readBlocks:"Կարդալ հատվածները",
     /* 6.3.0 (2026-12-24), unchecked until a native reader reads them */ offReady:"Պահված է այս սարքում՝ բացվում է առանց ինտերնետի, և միանում է միայն, երբ ստուգում եք նոր տարբերակը։", offNotYet:"Դեռ չի պահված այս սարքում։ Մի պահ մնացեք ինտերնետին միացած, ապա նորից նայեք այստեղ։", updCheck:"Ստուգել նոր տարբերակը", updNone:"Դուք արդեն ունեք ամենաթարմ տարբերակը։", updFail:"Կապ չկա։ Ոչինչ չփոխվեց։", instOnce:"iPhone-ում կամ iPad-ում, ինտերնետին միացած, մեկ անգամ բացեք Verbatim-ը նրա նոր պատկերակից։ Պատկերակը պահում է իր սեփական պատճենը։",
     /* 2026-12-22, unchecked until a native reader reads them */
@@ -13597,7 +14168,6 @@ const LANGS = {
     fmtQ2:"դրանից անմիջապես հետո Q & A ռեժիմում։",
     fmtMulti1:"Բազմամաս համարակալում, ինչպիսին է",
     fmtMulti2:"փոխանցվում է և՛ հարցին, և՛ պատասխանին, օրինակ՝",
-    fmtNote:"Այլ ձևաչափեր, ինչպիսիք են «1.», «(1)» կամ «[1]»-ը, չեն ճանաչվում։ Վերևի նշաններին հետևելը բաժանումը կանխատեսելի է պահում։",
     scTitle:"Ստեղնային դյուրանցումներ",
     scEnter:"գնահատել և անցնել հաջորդ հատվածին",
     scNext:"հաջորդ հատվածը",
@@ -13671,6 +14241,7 @@ const LANGS = {
     howInstall:"Ինչպե՞ս տեղադրել այն"
   }},
   'ka': { label:'ქართული', short:'KA', d:{
+    /* 6.4.0 (2026-12-24), from the full app */ modeNumbered:"ნუმერირებული", hint_numbered:"სიის ნიშნები (1., a., bonus 1.) ხდება მინიშნებად. პარაგრაფის თავად დასაყოფად აკრიფეთ `1 `2 `3 იქ, სადაც თითოეული ნაწილი იწყება.", cueReverse:"პასუხი → კითხვა", cueLetters:"პუნქტუაცია და დიდი ასოები", setupBtn:"← მომზადება", ttSetup:"მომზადებაში დაბრუნება: ტექსტი, დაყოფა და მინიშნება ისე, როგორც არის", setupT:"მომზადებაში დაბრუნება?", setupBody:"აქ აკრეფილი წაიშლება. ტექსტი, დაყოფა და მინიშნება დარჩება.", setupGo:"მომზადებაში დაბრუნება", ownMake:"ტესტის დამატება", ownHint:"დააწკაპუნეთ სიტყვაზე, რომ ტესტში დაიმალოს. კიდევ ერთხელ დააწკაპუნეთ, რომ გამოჩნდეს.", cueOwn:"ტესტი",
     /* 6.3.0, practice (2026-12-24), unchecked until a native reader reads them */ setStumbles:"არასწორი ცდები ამცირებს შეფასებას", setStumblesHint:"სიტყვაზე პირველი არასწორი ცდა აკლებს იმ სიტყვის ნახევარს, ყოველი შემდეგი კი დარჩენილის ნახევარს, მაშინაც კი, თუ მერე სწორად ჩაწერთ. აკრეფის შეცდომები არასდროს ითვლება.", setStrictReveal:"მკაცრი ჩვენება", setStrictRevealHint:"ტექსტი 2 წამის შემდეგ ისევ იმალება, ბლოკი კი იშლება და თავიდან იწყებთ.", setThreeStrikes:"3 არასწორი ცდის შემდეგ თავიდან", setThreeStrikesHint:"ერთსა და იმავე სიტყვაზე სამჯერ ზედიზედ რომ შეცდეთ, ბლოკი იშლება.", revealErased:"ტექსტი ნაჩვენები იყო. ბლოკი თავიდან ჩაწერეთ.", threeErased:"სამჯერ ზედიზედ შეცდით. ბლოკი თავიდან ჩაწერეთ.", heatTitle:"სად დაბრკოლდით", heatHint:"რაც უფრო მკვეთრია ფერი, მით მეტი არასწორი ცდაა.", stBefore:"სიზუსტე ქულის დაკლებამდე", lineTime:"სტრიქონის დრო:", lineBest:"საუკეთესო დრო {t}", newBest:"ახალი საუკეთესო", lineTimeTip:"დრო იწყება პირველი ასოთი. თავიდან დასაწყებად წაშალეთ სტრიქონი. საუკეთესო დრო ითვლება იმ მთლიან სტრიქონზე, რომელიც შეცდომის გარეშე აკრიფეთ ტექსტის შეუხედავად.", thTime:"დრო", thBest:"საუკეთესო", readBlocks:"წაიკითხეთ ბლოკები",
     /* 6.3.0 (2026-12-24), unchecked until a native reader reads them */ offReady:"შენახულია ამ მოწყობილობაზე: იხსნება ინტერნეტის გარეშე და უკავშირდება მხოლოდ მაშინ, როცა ახალი ვერსიის შემოწმებას თავად აირჩევთ.", offNotYet:"ჯერ არ არის შენახული ამ მოწყობილობაზე. დარჩით ინტერნეტთან ცოტა ხნით, შემდეგ ისევ ნახეთ აქ.", updCheck:"ახალი ვერსიის შემოწმება", updNone:"თქვენ გაქვთ უახლესი ვერსია.", updFail:"კავშირი არ არის. არაფერი შეცვლილა.", instOnce:"iPhone-ზე ან iPad-ზე ინტერნეტთან კავშირში ერთხელ გახსენით Verbatim მისი ახალი ხატულიდან: ხატულა საკუთარ ასლს ინახავს.",
     /* 2026-12-22, unchecked until a native reader reads them */
@@ -13921,7 +14492,6 @@ const LANGS = {
     fmtQ2:"მასთან მყისვე, კითხვებისა და პასუხების რეჟიმში.",
     fmtMulti1:"მრავალნაწილიანი ნუმერაცია, მაგალითად",
     fmtMulti2:"გადადის როგორც კითხვაზე, ისე პასუხზე, მაგალითად:",
-    fmtNote:"სხვა ფორმატები, როგორიცაა „1.“, „(1)“ ან „[1]“, არ ამოიცნობა — ზემოთ ნაჩვენები ნიშნების გამოყენება დაყოფას წინასწარ განჭვრეტადს ხდის.",
     scTitle:"კლავიატურის მალსახმობები",
     scEnter:"შეფასება და შემდეგი ბლოკი",
     scNext:"შემდეგი ბლოკი",
@@ -13995,6 +14565,7 @@ const LANGS = {
     howInstall:"როგორ დავაინსტალირო?"
   }},
   'am': { label:'አማርኛ', short:'አማ', d:{
+    /* 6.4.0 (2026-12-24), from the full app */ modeNumbered:"በቁጥር የተዘረዘሩ", hint_numbered:"የዝርዝር ምልክቶች (1., a., bonus 1.) ፍንጭ ይሆናሉ። አንቀጽን በራስዎ ለመቁረጥ እያንዳንዱ ክፍል በሚጀምርበት `1 `2 `3 ይተይቡ።", cueReverse:"መልስ → ጥያቄ", cueLetters:"ሥርዓተ ነጥብና ትልልቅ ፊደላት", setupBtn:"← ማዋቀር", ttSetup:"ወደ ማዋቀር መመለስ፦ ጽሑፉ፣ የመከፋፈል መንገዱና ፍንጩ እንዳሉ ይቆያሉ", setupT:"ወደ ማዋቀሩ ይመለስ?", setupBody:"እዚህ የተየቡት ይጣላል። ጽሑፉ፣ የመከፋፈል መንገዱና ፍንጩ ይቆያሉ።", setupGo:"ወደ ማዋቀር መመለስ", ownMake:"ፈተና መጨመር", ownHint:"በፈተናው ውስጥ ለመደበቅ ቃሉን ጠቅ ያድርጉ፤ ለማሳየት እንደገና ጠቅ ያድርጉት።", cueOwn:"ፈተና",
     /* 6.3.0, practice (2026-12-24), unchecked until a native reader reads them */ setStumbles:"የተሳሳቱ ሙከራዎች ውጤቱን ይቀንሳሉ", setStumblesHint:"ለአንድ ቃል የመጀመሪያው የተሳሳተ ሙከራ የቃሉን ግማሽ ያስወጣል፤ ከእሱ በኋላ ያለው እያንዳንዱ ደግሞ ከቀረው ግማሹን ያስወጣል፤ ትክክል ቢያስተካክሉትም። የትየባ ስህተቶች በጭራሽ አይቆጠሩም።", setStrictReveal:"ጥብቅ ማሳየት", setStrictRevealHint:"ጽሑፉ ከ2 ሰከንድ በኋላ እንደገና ይደበቃል፤ ክፍሉም ይሰረዛል፤ ስለዚህ ከመጀመሪያው እንደገና ይጀምሩ።", setThreeStrikes:"3 ጊዜ ከተሳሳቱ እንደገና መጀመር", setThreeStrikesHint:"ተመሳሳዩ ቃል በተከታታይ 3 ጊዜ ከተሳሳተ ክፍሉ ይሰረዛል።", revealErased:"ጽሑፉ ታይቷል። ክፍሉን እንደገና ይጀምሩ።", threeErased:"በተከታታይ 3 ጊዜ ተሳስተዋል። ክፍሉን እንደገና ይጀምሩ።", heatTitle:"የተቸገሩባቸው ቃላት", heatHint:"ቀለሙ በጠነከረ መጠን የተሳሳቱ ሙከራዎቹ ይበዛሉ።", stBefore:"ከተሳሳቱ ሙከራዎች በፊት ትክክለኛነት", lineTime:"የመስመር ጊዜ፦", lineBest:"ምርጥ ጊዜ {t}", newBest:"አዲስ ምርጥ", lineTimeTip:"ጊዜው በመጀመሪያው ፊደል ይጀምራል። እንደገና ለመጀመር መስመሩን ይሰርዙ። ምርጥ ጊዜ የሚቆጠረው ያለ ስህተት፣ ጽሑፉን ሳያዩ የተየቡት ሙሉ መስመር ነው።", thTime:"ጊዜ", thBest:"ምርጥ", readBlocks:"ክፍሎቹን ያንብቡ",
     /* 6.3.0 (2026-12-24), unchecked until a native reader reads them */ offReady:"በዚህ መሣሪያ ላይ ተቀምጧል፦ ያለ ኢንተርኔት ይከፈታል፤ አዲስ ስሪት ለማረጋገጥ ሲፈልጉ ብቻ ይገናኛል።", offNotYet:"እስካሁን በዚህ መሣሪያ ላይ አልተቀመጠም። ለጥቂት ጊዜ ከኢንተርኔት ጋር ይገናኙ፤ ከዚያ እንደገና እዚህ ይመልከቱ።", updCheck:"አዲስ ስሪት ማረጋገጥ", updNone:"እርስዎ የቅርብ ጊዜውን ስሪት ይዘዋል።", updFail:"ግንኙነት የለም። ምንም አልተቀየረም።", instOnce:"በ iPhone ወይም iPad ላይ፣ ከኢንተርኔት ጋር እንደተገናኙ Verbatimን ከአዲሱ አዶው አንድ ጊዜ ይክፈቱ፤ አዶው የራሱን ቅጂ ይይዛል።",
     /* 2026-12-22, unchecked until a native reader reads them */
@@ -14245,7 +14816,6 @@ const LANGS = {
     fmtQ2:"ከእሱ ቀጥሎ በጥያቄና መልስ ሁነታ።",
     fmtMulti1:"እንደዚህ ያለ ባለብዙ ክፍል ቁጥር",
     fmtMulti2:"ወደ ጥያቄውም ወደ መልሱም ይሻገራል፤ ለምሳሌ፦",
-    fmtNote:"እንደ “1.”፣ “(1)” ወይም “[1]” ያሉ ሌሎች ቅርጸቶች አይታወቁም — ከላይ ያሉትን ምልክቶች መጠቀም መከፋፈሉን ሊገመት የሚችል ያደርገዋል።",
     scTitle:"የቁልፍ ሰሌዳ አቋራጮች",
     scEnter:"ውጤት ሰጥቶ ቀጣይ ክፍል",
     scNext:"ቀጣይ ክፍል",
@@ -14340,7 +14910,7 @@ function detectLang(){
     for(const c of cands){
       if(LANGS[c]) return c;
       const base = String(c).split('-')[0];
-      if(base === 'zh') return 'zh-Hans';
+      if(base === 'zh') return /-(Hant|TW|HK|MO)\b/i.test(c) ? 'zh-Hant' : 'zh-Hans';
       if(LANGS[base]) return base;
       const hit = Object.keys(LANGS).find(k => k.split('-')[0] === base);
       if(hit) return hit;

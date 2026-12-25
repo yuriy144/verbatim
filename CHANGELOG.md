@@ -1,5 +1,18 @@
 # Changelog
 
+## 6.4.0 (2026-12-24)
+
+From the full app, as far as a page that keeps nothing can hold it:
+
+- **Numbered** splits lists (1., a., bonus 1.), and wherever you type `1 `2 `3 yourself.
+- **Add a test:** click the words you want hidden, then type the lines or place the words as bubbles. A block with
+  no word chosen is typed from memory. The choice lasts as long as the tab.
+- **Answer → question:** see the answer, type the question. The button shows when the blocks have questions.
+- **First letters without punctuation and capitals,** for a harder cue.
+- **← Setup** goes back in the middle of a practice; it asks first if you typed something.
+- **Traditional Chinese** screens, chosen on devices set to it (made by a converter, not yet read by a speaker).
+- Fixed: changing the language put back the wrong hint under the split buttons.
+
 ## 6.3.0 (2026-12-24)
 
 - **Word bubbles stay where they are.** A placed word leaves an empty outline, and neither the line nor the
