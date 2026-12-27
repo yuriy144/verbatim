@@ -1,5 +1,18 @@
 # Changelog
 
+## 6.6.0 (2026-12-27)
+
+- **Beginnings only:** a button beside "Read the blocks", to learn how the lines begin, in order. Type the first four or five
+  words of each block; then "[…]" and its last few words show. Only the beginning is graded.
+- **No feedback has a "show text" button again.** What is left to type follows your typing, which stays as you typed it.
+- **Both boxes keep their right side free,** so the place you type never sits at the edge and a hint is always in sight.
+  On iPad and in Safari the typing line had slipped to the edge.
+- **Start over after 3 misses** now erases the line as soon as a third wrong guess is clearly begun, not after it. A
+  misspelling of the right word never does.
+- **Hints and restarts count where you practise strictly.** With Strict reveal on, each hint takes 5% off the block's
+  grade; with Start over after 3 misses on, each start over does, Retry too. The summary shows how many there were.
+- Words put right are marked in light grey with their number, whatever the number.
+
 ## 6.5.2 (2026-12-26)
 
 - **Fixed mistakes are marked in the review itself.** A word you put right after wrong guesses is tinted there, with
