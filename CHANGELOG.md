@@ -1,5 +1,15 @@
 # Changelog
 
+## 6.7.0 (2026-12-27)
+
+- **Beginnings only stands among the cues,** and works like one: choosing it switches the other cues off, and choosing another
+  switches it off. It can be chosen at any time during practice, and the block on screen changes at once.
+- Nothing can be typed past the beginning any more, not even one letter.
+- **Word bubbles for the beginnings:** its only option. Every word is a bubble of its own.
+- Blocks of five words or fewer are typed whole, and the button now says so.
+- **Read the blocks stands among the cues too.** The blocks show in place of the typing until you press it again or choose a
+  cue. Before you type anything it is free; after that it counts as a hint.
+
 ## 6.6.0 (2026-12-27)
 
 - **Beginnings only:** a button beside "Read the blocks", to learn how the lines begin, in order. Type the first four or five
