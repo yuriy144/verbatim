@@ -1,5 +1,16 @@
 # Changelog
 
+## 6.8.0 (2026-12-27)
+
+- **"Beginnings only" is now "Practice line beginnings".**
+- **"Practice this again, another way" is one button.** It opens the practice itself, where every cue is at hand, in place of
+  a row of six ways that left some out.
+- **"Add a test" is gone from the web version.** Tests belong to a text's notes, which the full app has. A practice kept with
+  a test opens with no cue.
+- **"Answer → question" stands under the split buttons,** with the other ways to cut the text.
+- The cues are in the same order as in the full app.
+- The note on the full app shows once on the first page, no longer twice.
+
 ## 6.7.0 (2026-12-27)
 
 - **Beginnings only stands among the cues,** and works like one: choosing it switches the other cues off, and choosing another
