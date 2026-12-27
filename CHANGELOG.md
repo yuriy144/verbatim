@@ -1,5 +1,12 @@
 # Changelog
 
+## 6.5.0 (2026-12-26)
+
+- **No feedback:** a switch beside the cues, for the hardest practice. No word lengths, marks, percentages or
+  peeking until the summary. It works with every cue: hidden words in a row show as one "…", and first letters
+  stand alone. The line's clock runs until Enter, so these lines set no best time.
+- With "Start over after 3 misses" on as well, three wrong words one after another erase the line.
+
 ## 6.4.0 (2026-12-24)
 
 From the full app, as far as a page that keeps nothing can hold it:
