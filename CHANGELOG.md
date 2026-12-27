@@ -1,5 +1,12 @@
 # Changelog
 
+## 6.5.1 (2026-12-26)
+
+- **No feedback keeps the box above the typing line.** It always shows what you type, letter for letter, in violet:
+  a color no mark has, so it never says right or wrong.
+- With First words, the start of each later sentence stands at its real place on the line, with nothing before it.
+  First letters and key words go on from the next word.
+
 ## 6.5.0 (2026-12-26)
 
 - **No feedback:** a switch beside the cues, for the hardest practice. No word lengths, marks, percentages or

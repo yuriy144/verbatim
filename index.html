@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   Verbatim — a local-only memorization and accuracy trainer
-  Version 6.5.0
+  Version 6.5.1
   Copyright (c) 2026 Yuriy Vereshchagin (https://github.com/yuriy144)
   Source & docs: https://github.com/yuriy144/verbatim
 
@@ -17,7 +17,7 @@
 <title>Verbatim — memorization typing trainer</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" id="metaTheme" content="#1a1822">
-<meta name="app-version" content="6.5.0">
+<meta name="app-version" content="6.5.1">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -59,6 +59,7 @@
     --case-err:#e3bf52;
     --accent-err:#5fb5b5;
     --punct-err:#8b9eea;
+    --typed:#d19be8;
     --sub-err:#e16a63;
     --extra:#d3873f;
     --extra-bg:#3a2a1a;
@@ -83,6 +84,7 @@
     --case-err:#b07d12;
     --accent-err:#1f6f73;
     --punct-err:#4a5bb5;
+    --typed:#8a3fa8;
     --sub-err:#c0392b;
     --extra:#b35e15;
     --extra-bg:#f5e2cf;
@@ -376,6 +378,11 @@
   .live-stats b{color:var(--ink);}
   /* No feedback: nothing on the way tells how it goes */
   #practice.blind :is(#runningAcc,.diff-label,#btnReveal,#btnBoxHide,.live-stats > span:not(#lineTime)){display:none;}
+  /* the typing as it is, in a color no mark has, and room for the hidden letters before a cue */
+  #practice.blind .diff-box{white-space:pre-wrap;overflow-wrap:break-word;}
+  #practice.blind .diff-box.nowrap{white-space:pre;}
+  .diff-box span.as-is{color:var(--typed);}
+  .diff-box span.blank{visibility:hidden;}
   #practice.blind .mark-cell:is(.good,.mid,.low):not(.current){background:var(--bg-2);border-color:var(--rule);color:var(--ink);}
 
   .legend{
@@ -1243,7 +1250,7 @@
 /* Single source of truth for the app version at runtime; also declared in the
    header comment and the app-version meta above, and mirrored by sw.js's
    CACHE_VERSION — bump all four together when releasing. */
-const APP_VERSION = '6.5.0';
+const APP_VERSION = '6.5.1';
 const byId = (id) => document.getElementById(id);
 
 /* MODULE MAP — search "---------- <name>" to jump to a section:
@@ -3198,10 +3205,9 @@ function renderDiff(typed, isFinal){
   const target = state.chunks[state.index];
   diffBox.dir = typeInput.dir = dirOf(target);
   if(state.blind){
-    const cue = bubbleMode() ? null : shownCue(state.index), line = cue ? blindText(target, cue, state.cueMode) : '';
-    diffBox.innerHTML = '<span class="pending cue-shown">' + escapeProse(line) + '</span>';
-    diffBox.classList.remove('hidden-box');
-    byId('diffWrap').style.display = line ? '' : 'none';
+    const cue = shownCue(state.index), rest = cue ? blindRest(target, cue, state.cueMode, typed) : '';
+    diffBox.innerHTML = '<span class="as-is">' + escapeProse(typed) + '</span><span class="here"></span>' + rest.split(/(\uffff+)/)
+      .map((part, i) => i % 2 ? '<span class="blank">' + '·'.repeat(part.length) + '</span>' : '<span class="pending cue-shown">' + escapeProse(part) + '</span>').join('');
     return;
   }
   const placing = bubbleMode() && !isFinal;
@@ -3371,6 +3377,24 @@ state.blind = false;
 function blindText(answer, cue, mode){
   const line = answer.split('').map((ch, i) => /\s/.test(ch) ? ch : cue[i] ?? '\uffff').join('');
   return (mode === 'firstLetters' ? line.replaceAll('\uffff', '') : line.replace(/\uffff(?:[\s'’-]*\uffff)*/g, '…')).replace(/\s+/g, ' ').trim();
+}
+/* What follows the typing in the box: by how much is typed, never by whether it is right. First words keep their
+   places, the hidden letters (\uffff) left blank; any other cue goes on from the next word. As blindRest there. */
+function blindRest(answer, cue, mode, typed){
+  if(mode === 'firstWords'){
+    let k = 0;
+    const line = lettersOf(answer).map(letter => {
+      const from = k;
+      k += letter.length;
+      return /\s/.test(letter) ? letter : cue[from] ? cue.slice(from, k).join('') : '\uffff';
+    });
+    return line.slice(lettersOf(typed).length).join('').replace(/[\s\uffff]+$/, '');
+  }
+  const spaced = !CUE_NO_SPACES.test(answer);
+  const words = (typed.match(/\S+/g) || []).length;
+  const from = spaced ? [...answer.matchAll(/\S+/g)][words]?.index ?? answer.length : typed.length;
+  const rest = blindText(answer.slice(from), cue.slice(from), mode);
+  return rest && spaced && /\S$/.test(typed) ? ' ' + rest : rest;
 }
 function setCuePressed(group, attr, value){
   group.querySelectorAll('button[' + attr + ']').forEach(b => {
@@ -3677,7 +3701,10 @@ function followScroll(typed){
   if(state.typeMode === 'scroll'){
     centerTypeCaret();
   }
-  if(!state.blind && state.diffMode === 'scroll' && diffBox.scrollWidth > diffBox.clientWidth){
+  const here = state.blind && diffBox.querySelector('.here');
+  if(here && state.diffMode === 'scroll'){
+    diffBox.scrollLeft += here.getBoundingClientRect().left - diffBox.getBoundingClientRect().left - diffBox.clientWidth / 2;
+  } else if(state.diffMode === 'scroll' && diffBox.scrollWidth > diffBox.clientWidth){
     // Req 6: center the current typing position in the diff box so the user sees
     // context on BOTH sides of where they are, rather than the text sliding off
     // the left edge. The active position is ~ (typed / target) of the way across
@@ -3907,8 +3934,10 @@ function applyBoxMode(){
   const typeScroll = state.typeMode === 'scroll';
   diffBox.classList.toggle('nowrap', diffScroll);
   typeInput.classList.toggle('nowrap', typeScroll);
-  diffBox.classList.toggle('hidden-box', state.boxHidden);
-  document.getElementById('diffWrap').style.display = state.boxHidden ? 'none' : '';
+  // With no feedback the box holds the typing itself: always there, but for bubbles, whose words stand in the line.
+  const hidden = state.blind ? bubbleMode() : state.boxHidden;
+  diffBox.classList.toggle('hidden-box', hidden);
+  document.getElementById('diffWrap').style.display = hidden ? 'none' : '';
   // each corner toggle shows its own box's mode: ▾ = wrapping, ▸ = scrolling
   document.querySelectorAll('[data-corner-toggle]').forEach(b => {
     const scroll = b.getAttribute('data-corner-toggle') === 'diff' ? diffScroll : typeScroll;
