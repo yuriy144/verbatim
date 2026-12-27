@@ -1,5 +1,10 @@
 # Changelog
 
+## 6.5.2 (2026-12-26)
+
+- **Fixed mistakes are marked in the review itself.** A word you put right after wrong guesses is tinted there, with
+  ×1, ×2… beside it; the separate "Where you stumbled" list is gone. A word left wrong keeps its own marks.
+
 ## 6.5.1 (2026-12-26)
 
 - **No feedback keeps the box above the typing line.** It always shows what you type, letter for letter, in violet:
