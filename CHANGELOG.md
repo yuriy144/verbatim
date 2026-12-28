@@ -1,5 +1,15 @@
 # Changelog
 
+## 6.9.0 (2026-12-27)
+
+- **Guided practice:** a button beside "Begin practice". Say how well you know the text, from 1 to 10, and a map of sixteen ways
+  to practice opens on four levels, from reading it to typing it word for word with no feedback. Choose any way that is open.
+- **Every block has to be right to open the next level.** The grade is kept apart: wrong guesses, erased blocks and hints lower
+  it, more on each level, and the summary shows the level, its average and the average of all runs.
+- A text of more than 500 words is practiced in even parts, never cutting a block; the last level takes the whole text.
+- The map lives as long as the text does: it goes when the tab closes. "Begin practice" works as before.
+- This is a plain first version of the map; its look comes later.
+
 ## 6.8.0 (2026-12-27)
 
 - **"Beginnings only" is now "Practice line beginnings".**
