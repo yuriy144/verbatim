@@ -1,5 +1,17 @@
 # Changelog
 
+## 6.10.0 (2026-12-28)
+
+- **A mistyped word put right costs nothing.** Where the first three letters typed belong to the start of the right word, in any
+  order, it is a slip: "papl" for "apple". Another word, "peach", still counts as a wrong guess. This holds in every practice.
+- **The guided map is spread out:** level 4 at the top, 3 and 2 at its sides, 1 below, and under them a shortcut to reading.
+  The line reaches every way you tried; its dot fills once it is completed.
+- **"Word for word" is now "Word perfect"**, completed at 95% or more. Its summary shows the way you came; below 95%, a word of
+  encouragement.
+- **After a guided practice one button leads on: "Next challenge".** On the map, "Back" returns to the question, and another
+  answer keeps what you completed. The title leads to the setup, and your map waits there.
+- **"Back to practice" is off,** and can be switched on in Settings.
+
 ## 6.9.0 (2026-12-27)
 
 - **Guided practice:** a button beside "Begin practice". Say how well you know the text, from 1 to 10, and a map of sixteen ways
