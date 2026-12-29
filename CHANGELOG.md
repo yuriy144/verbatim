@@ -1,5 +1,14 @@
 # Changelog
 
+## 6.11.0 (2026-12-28)
+
+- **Every level of the guided practice is completed at 95%,** no longer only the last. The grade already counts wrong guesses,
+  hints and blocks erased, so not every letter has to be right.
+- **The ways are grouped anew.** First steps, under the levels: reading, the text showing, line beginnings. Level 1: scrambled,
+  key words and word bubbles, easy. Level 2: first letters, key words and bubbles, medium and hard, scrambled with extra
+  phrases. Level 3: first words, no cue. Level 4: word perfect.
+- **The map:** level 1 stands in the middle, between 3 and 2.
+
 ## 6.10.0 (2026-12-28)
 
 - **A mistyped word put right costs nothing.** Where the first three letters typed belong to the start of the right word, in any
