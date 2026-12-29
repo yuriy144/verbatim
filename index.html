@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   Verbatim — a local-only memorization and accuracy trainer
-  Version 6.11.0
+  Version 6.12.0
   Copyright (c) 2026 Yuriy Vereshchagin (https://github.com/yuriy144)
   Source & docs: https://github.com/yuriy144/verbatim
 
@@ -17,7 +17,7 @@
 <title>Verbatim — memorization typing trainer</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" id="metaTheme" content="#1a1822">
-<meta name="app-version" content="6.11.0">
+<meta name="app-version" content="6.12.0">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -811,25 +811,24 @@
   #guideParts[hidden]{display:none;}
   #guideSky{position:relative;margin:14px 0;}
   #guideSky svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
-  #guideSky polyline{fill:none;stroke:var(--dim-2);stroke-width:1;}
-  /* Islands (owner's sketch, 2026-12-28): 4 at the top, 3 left, 2 right, 1 between them and lower, the first steps under it; on a narrow screen 1 goes below */
-  #guideLevels{display:grid;grid-template:"l4 l4" "l3 l2" "l1 l1" "l0 l0" / minmax(0,1fr) minmax(0,1fr);gap:40px 16px;justify-items:center;}
-  .guide-level{position:relative;text-align:center;max-width:560px;}
-  .guide-level > .hint{background:var(--panel);}
+  #guideSky path{fill:none;stroke:var(--dim-2);stroke-width:1;}
+  /* Islands (owner's sketch, 2026-12-28): 4 at the top, 3 left, 2 right, 1 between them and lower, the first steps under it; on a narrow screen one under another */
+  #guideLevels{display:grid;gap:36px 16px;justify-items:center;grid-template:"l4" "l3" "l2" "l1" "l0" / minmax(0,1fr);}
+  .guide-level{position:relative;text-align:center;width:100%;max-width:340px;}
+  .guide-level > .hint{position:relative;z-index:1;background:var(--panel);}
   .guide-level.done > .hint{color:var(--gold);}
-  .guide-level[data-level="2"]{margin-top:56px;}
+  .guide-level[data-level="3"]{max-width:250px;justify-self:start;}
   @media (min-width:760px){
-    #guideLevels{grid-template:"l4 l4 l4" "l3 l1 l2" "l0 l0 l0" / minmax(0,1fr) minmax(0,1fr) minmax(0,1.15fr);}
+    #guideLevels{grid-template:"l4 l4 l4" "l3 l1 l2" "l0 l0 l0" / minmax(0,.8fr) minmax(0,1fr) minmax(0,1.25fr);}
     .guide-level[data-level="2"]{margin-top:24px;}
-    .guide-level[data-level="1"]{margin-top:120px;}
+    .guide-level[data-level="3"]{align-self:center;} /* across from the middle of level 2 */
+    .guide-level[data-level="1"]{margin-top:130px;}
   }
-  .guide-ways{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:12px 30px;margin-top:8px;}
-  .guide-ways button:nth-child(3n+2){margin-top:20px;}
-  .guide-ways button:nth-child(4n+3){margin-top:8px;margin-inline-start:14px;}
-  .guide-ways button:nth-child(5n+4){margin-top:28px;}
-  .guide-ways button{max-width:100%;position:relative;display:flex;align-items:center;gap:8px;min-height:32px;padding:4px 6px;background:none;border:1px solid transparent;color:var(--dim);text-align:start;}
+  /* A loose ring of ways, each at its own place (WAYS.at: per cent across, pixels down), its name under its dot */
+  .guide-ways{position:relative;margin-top:14px;}
+  .guide-ways button{position:absolute;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 6px;background:none;border:1px solid transparent;color:var(--dim);text-align:center;line-height:1.2;}
   .guide-ways button i{flex:0 0 auto;width:9px;height:9px;border-radius:50%;border:1px solid var(--dim);background:var(--panel);}
-  .guide-ways button span{background:var(--panel);min-width:0;hyphens:auto;overflow-wrap:anywhere;}
+  .guide-ways button span{background:var(--panel);max-width:100%;hyphens:auto;overflow-wrap:anywhere;}
   .guide-ways button.tried i{border-color:var(--ink);}
   .guide-ways button.done{color:var(--ink);}
   .guide-ways button.done i{background:var(--ink);border-color:var(--ink);}
@@ -939,7 +938,7 @@
       <div id="guideMap">
         <p class="hint" data-i18n="gHow">Choose any way that is open. A run of 95% or more opens the next level.</p>
         <div class="split-modes" id="guideParts"></div>
-        <div id="guideSky"><svg aria-hidden="true"><polyline id="guideLine" points=""/></svg><div id="guideLevels"></div></div>
+        <div id="guideSky"><svg aria-hidden="true"><path id="guideLine"/></svg><div id="guideLevels"></div></div>
         <p class="hint" id="guideChosen" role="status"></p>
       </div>
       <div class="btnrow">
@@ -1279,7 +1278,7 @@
 /* Single source of truth for the app version at runtime; also declared in the
    header comment and the app-version meta above, and mirrored by sw.js's
    CACHE_VERSION — bump all four together when releasing. */
-const APP_VERSION = '6.11.0';
+const APP_VERSION = '6.12.0';
 const byId = (id) => document.getElementById(id);
 
 /* MODULE MAP — search "---------- <name>" to jump to a section:
@@ -4794,21 +4793,21 @@ function rowNeighbour(from, all, down){
 state.guides = {}; // by text: { rate, start, part, runs: [{ part, way, right, kept, total }] }
 state.run = null;  // the guided run going on: { part, way, was, at }
 const WAYS = {
-  read:     { level: 0, name: ['readBlocks'] },
-  shown:    { level: 0, name: ['gShown'], set: { revealPending: true } },
-  starts:   { level: 0, name: ['cueStarts'], set: { starts: true } },
-  scrambled:{ level: 1, name: ['cueScrambled'], set: { cueMode: 'scrambled' } },
-  keyEasy:  { level: 1, name: ['cueKeyWords', 'cueEasy'], set: { cueMode: 'keyWords' } },
-  bubEasy:  { level: 1, name: ['cueBubbles', 'cueEasy'], set: { cueMode: 'keyWords', cueBubbles: true } },
-  letters:  { level: 2, name: ['cueFirstLetters'], set: { cueMode: 'firstLetters' } },
-  keyMedium:{ level: 2, name: ['cueKeyWords', 'cueMedium'], set: { cueMode: 'keyWords', cueLevel: 'medium' } },
-  bubMedium:{ level: 2, name: ['cueBubbles', 'cueMedium'], set: { cueMode: 'keyWords', cueLevel: 'medium', cueBubbles: true } },
-  keyHard:  { level: 2, name: ['cueKeyWords', 'cueHard'], set: { cueMode: 'keyWords', cueLevel: 'hard' } },
-  bubHard:  { level: 2, name: ['cueBubbles', 'cueHard'], set: { cueMode: 'keyWords', cueLevel: 'hard', cueBubbles: true } },
-  extras:   { level: 2, name: ['cueScrambled', 'cueExtras'], set: { cueMode: 'scrambled', cueExtras: true } },
-  words:    { level: 3, name: ['cueFirstWords'], set: { cueMode: 'firstWords' } },
-  none:     { level: 3, name: ['cueNone'] },
-  final:    { level: 4, name: ['gFinal'], set: { blind: true } },
+  read:     { level: 0, at: [22, 58], name: ['readBlocks'] },
+  shown:    { level: 0, at: [62, 0], name: ['gShown'], set: { revealPending: true } },
+  starts:   { level: 0, at: [74, 118], name: ['cueStarts'], set: { starts: true } },
+  scrambled:{ level: 1, at: [60, 0], name: ['cueScrambled'], set: { cueMode: 'scrambled' } },
+  keyEasy:  { level: 1, at: [22, 82], name: ['cueKeyWords', 'cueEasy'], set: { cueMode: 'keyWords' } },
+  bubEasy:  { level: 1, at: [74, 146], name: ['cueBubbles', 'cueEasy'], set: { cueMode: 'keyWords', cueBubbles: true } },
+  letters:  { level: 2, at: [46, 0], name: ['cueFirstLetters'], set: { cueMode: 'firstLetters' } },
+  keyMedium:{ level: 2, at: [79, 66], name: ['cueKeyWords', 'cueMedium'], set: { cueMode: 'keyWords', cueLevel: 'medium' } },
+  bubMedium:{ level: 2, at: [20, 88], name: ['cueBubbles', 'cueMedium'], set: { cueMode: 'keyWords', cueLevel: 'medium', cueBubbles: true } },
+  keyHard:  { level: 2, at: [80, 182], name: ['cueKeyWords', 'cueHard'], set: { cueMode: 'keyWords', cueLevel: 'hard' } },
+  bubHard:  { level: 2, at: [54, 290], name: ['cueBubbles', 'cueHard'], set: { cueMode: 'keyWords', cueLevel: 'hard', cueBubbles: true } },
+  extras:   { level: 2, at: [20, 204], name: ['cueScrambled', 'cueExtras'], set: { cueMode: 'scrambled', cueExtras: true } },
+  words:    { level: 3, at: [30, 0], name: ['cueFirstWords'], set: { cueMode: 'firstWords' } },
+  none:     { level: 3, at: [68, 72], name: ['cueNone'] },
+  final:    { level: 4, at: [50, 0], name: ['gFinal'], set: { blind: true } },
 };
 const NO_CUES = { cueMode: 'none', cueLevel: 'easy', cueBubbles: false, cueExtras: false, cuePlain: false, blind: false, starts: false, revealPending: false };
 // Per cent off a block for each hint and each start over, by level (owner, 2026-12-27; the starts over above level 2 are ours).
@@ -4887,9 +4886,9 @@ function showGuide(){
     const name = t('cueLevel') + ' ' + level, whole = level === 4 ? doneIn(g, 0, 'final') : levelDone(g, g.part, level);
     // The first steps are no level: only a way in, under them all.
     return `<div class="guide-level${whole ? ' done' : ''}" style="grid-area:l${level}" data-level="${level}" ${level ? `role="group" aria-label="${escapeProse(name)}"><span class="hint">${escapeProse(name + (note ? ' · ' + note : ''))}</span` : ''}>
-      <div class="guide-ways">${mine.map(w => {
-        const done = doneIn(g, partFor(w), w);
-        return `<button data-way="${w}" ${open ? `aria-pressed="${w === guideWay}"` : 'disabled aria-hidden="true"'} class="${done ? 'done' : triedIn(g, partFor(w), w) ? 'tried' : ''}"><i></i>${open ? `<span>${escapeProse(wayName(w))}${done ? ' ✓' : ''}</span>` : ''}</button>`;
+      <div class="guide-ways" style="height:${Math.max(...mine.map(w => WAYS[w].at[1])) + 72}px">${mine.map(w => {
+        const done = doneIn(g, partFor(w), w), [x, y] = WAYS[w].at;
+        return `<button data-way="${w}" style="left:${x}%;top:${y}px;width:max-content;max-width:min(150px,${2 * Math.min(x, 100 - x)}%)" ${open ? `aria-pressed="${w === guideWay}"` : 'disabled aria-hidden="true"'} class="${done ? 'done' : triedIn(g, partFor(w), w) ? 'tried' : ''}"><i></i>${open ? `<span>${escapeProse(wayName(w)).replaceAll(' ·', '\u00a0·')}${done ? '\u00a0✓' : ''}</span>` : ''}</button>`;
       }).join('')}</div></div>`;
   }).join('');
   byId('guideCount').textContent = t('gCount', { n: ways.filter(w => doneIn(g, partFor(w), w)).length, all: ways.length });
@@ -4898,15 +4897,23 @@ function showGuide(){
   byId('guideChosen').textContent = !guideWay ? '' : wayName(guideWay) + (level < 2 ? '' : ' · ' + (level === 4 ? t('cueBlind') + '. ' : '') + t('gRules', { r: TOLLS[level].restart, h: TOLLS[level].hint }));
   drawGuideLine();
 }
-/* A thin line through the ways tried, level by level; the dot of one completed is full. */
+/* Thin lines (owner's drawing, 2026-12-28): the ways tried on a level all joined to one another, and the way last
+   completed on the level before joined to each of them. */
 function drawGuideLine(){
   const g = state.guides[guideKey()], box = byId('guideSky').getBoundingClientRect();
   if(!g) return;
-  const tried = Object.keys(WAYS).filter(w => triedIn(g, w === 'final' ? 0 : g.part, w));
-  byId('guideLine').setAttribute('points', tried.map(w => {
-    const at = byId('guideLevels').querySelector(`[data-way="${w}"] i`).getBoundingClientRect();
-    return (at.x + at.width / 2 - box.x) + ',' + (at.y + at.height / 2 - box.y);
-  }).join(' '));
+  const at = (w) => {
+    const r = byId('guideLevels').querySelector(`[data-way="${w}"] i`).getBoundingClientRect();
+    return (r.x + r.width / 2 - box.x) + ',' + (r.y + r.height / 2 - box.y);
+  };
+  let d = '';
+  for(const level of [0, 1, 2, 3, 4]){
+    const mine = Object.keys(WAYS).filter(w => WAYS[w].level === level && triedIn(g, w === 'final' ? 0 : g.part, w));
+    // By when each was first completed: doing one again moves nothing.
+    const from = [...new Set(g.runs.filter(r => r.right && r.part === g.part && WAYS[r.way].level === level - 1).map(r => r.way))].at(-1);
+    mine.forEach((a, i) => { for(const b of [...mine.slice(i + 1), ...(from ? [from] : [])]) d += `M${at(a)}L${at(b)}`; });
+  }
+  byId('guideLine').setAttribute('d', d);
 }
 window.addEventListener('resize', () => { if(!byId('guide').classList.contains('hidden')) drawGuideLine(); });
 byId('guideScale').addEventListener('click', (e) => {

@@ -1,5 +1,11 @@
 # Changelog
 
+## 6.12.0 (2026-12-28)
+
+- **The guided map connects differently.** The ways you tried on a level are all joined to one another, and the one completed last
+  on the level before leads to each of them. Level 3 stands across from the middle of level 2.
+- **Each level is a loose ring,** no longer a column, with the name of each way under its dot.
+
 ## 6.11.0 (2026-12-28)
 
 - **Every level of the guided practice is completed at 95%,** no longer only the last. The grade already counts wrong guesses,
