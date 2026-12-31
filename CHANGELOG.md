@@ -1,5 +1,12 @@
 # Changelog
 
+## 6.13.0 (2026-12-30)
+
+- **A 57-second demo video** under the setup, with a button to it at the top. It is one of the site's own files, has no sound,
+  never plays by itself and is fetched only when played. A description in words stands under it.
+- It shows on the English page only, since its words are English, and not in an installed copy or without a connection.
+- **The download page** no longer names a date for the first test round, which had passed.
+
 ## 6.12.0 (2026-12-28)
 
 - **The guided map connects differently.** The ways you tried on a level are all joined to one another, and the one completed last

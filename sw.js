@@ -24,7 +24,7 @@
 */
 'use strict';
 
-const CACHE_VERSION = 'v6.12.0';
+const CACHE_VERSION = 'v6.13.0';
 // "keep" marks a copy whose updates are asked for; copies before 6.3.0 have none, so they move on by themselves once.
 const KEEP = 'verbatim-keep-';
 const CACHE_NAME = KEEP + CACHE_VERSION;
@@ -46,6 +46,7 @@ const PRECACHE_OPTIONAL = [
   './Icons/favicon-32.png',
   './fonts/STIXTwoText-wght.ttf',
   './fonts/STIXTwoText-Italic-wght.ttf',
+  './media/demo.jpg', // the still only: the video is fetched when someone plays it
 ];
 
 async function save() {

@@ -193,6 +193,14 @@
   button:disabled{opacity:.35;cursor:default;}
   button:disabled:hover{border-color:var(--rule);color:var(--ink);}
   .btnrow{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;align-items:center;}
+  /* The demo video. Its words are English, and an installed copy is past needing it. */
+  .demo-link{margin:0 0 14px;}
+  #demo video{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border:1px solid var(--rule);border-radius:3px;background:var(--bg-2);}
+  #demo p{margin:14px 0 0;line-height:1.5;}
+  #demo details{margin-top:12px;}
+  #demo summary{cursor:pointer;}
+  html:not([lang="en"]) .demo{display:none;}
+  @media (display-mode: standalone){ .demo{display:none;} }
   .hint{color:var(--dim-2);font-size:12px;font-family:var(--mono);}
 
   .split-modes-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;position:relative;margin-bottom:10px;}
@@ -873,6 +881,7 @@
     <div id="shareBanner" class="cue-box share-banner" aria-live="polite"></div>
     <div id="oldLibBanner" class="cue-box share-banner" aria-live="polite"></div>
     <div id="whatsNewBanner" class="cue-box share-banner" aria-live="polite"></div>
+    <p class="demo demo-link" hidden><button id="btnDemo" class="micro-btn">Watch the 57-second demo ↓</button></p>
 
     <div class="panel">
       <h2 data-i18n="refText">01 · Reference text</h2>
@@ -923,6 +932,18 @@
         </span>
       </div>
       <div class="hint web-only" style="margin-top:10px;"><span data-i18n="webInstallHint2">This page can also be installed as a simple web app.</span> <button id="btnInstallHelp" class="micro-btn" data-i18n="howInstall" style="margin-left:6px;">How do I install it?</button></div>
+    </div>
+
+    <div class="panel demo" id="demo" hidden>
+      <h2 id="demoTitle" tabindex="-1">Memorize anything, word for word</h2>
+      <video id="demoVideo" src="media/demo.mp4" poster="media/demo.jpg" width="1920" height="1080" controls playsinline preload="none" aria-labelledby="demoTitle"></video>
+      <p class="hint" id="demoError" role="status" hidden>The video could not be loaded. Check your connection and reload the page.</p>
+      <p>Paste a text, hide it, and type it from memory. Tiny Verbatim checks every letter, capital and comma, then shows you exactly what you missed. It's free, needs no account, and your text stays in your browser.</p>
+      <details class="hint">
+        <summary>The video in words (it has no sound)</summary>
+        <p>A question-and-answer text is pasted in and split into two blocks. Each answer is typed from memory: "ernest Hemingway" is marked for its small e, and "golf Stream" for its small g and wrong letter. The screen turns dark and light again with one tap. A summary shows 93% accuracy and a review of every character missed. It ends with "Try it at verbatim.run: free, no account, fully offline".</p>
+      </details>
+      <div class="btnrow"><button id="btnDemoTry" class="primary">Try it now</button></div>
     </div>
   </section>
 
@@ -1278,7 +1299,7 @@
 /* Single source of truth for the app version at runtime; also declared in the
    header comment and the app-version meta above, and mirrored by sw.js's
    CACHE_VERSION — bump all four together when releasing. */
-const APP_VERSION = '6.12.0';
+const APP_VERSION = '6.13.0';
 const byId = (id) => document.getElementById(id);
 
 /* MODULE MAP — search "---------- <name>" to jump to a section:
@@ -5721,6 +5742,12 @@ async function checkOldLibrary(){
     b.classList.remove('show'); b.innerHTML = '';
   });
 }
+
+/* ---------- the demo video: only where its file can be reached (not a saved single file, not offline) ---------- */
+if(/^https?:$/.test(location.protocol) && navigator.onLine) document.querySelectorAll('.demo').forEach(el => { el.hidden = false; });
+byId('btnDemo').addEventListener('click', () => { byId('demo').scrollIntoView(); byId('demoTitle').focus({ preventScroll: true }); });
+byId('btnDemoTry').addEventListener('click', () => { byId('demoVideo').pause(); sourceText.focus(); });
+byId('demoVideo').addEventListener('error', () => { byId('demoError').hidden = false; });
 
 /* ---------- service worker: installable + offline (both modes) ---------- */
 if('serviceWorker' in navigator &&
