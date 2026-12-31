@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   Verbatim — a local-only memorization and accuracy trainer
-  Version 6.12.0
+  Version 6.13.1
   Copyright (c) 2026 Yuriy Vereshchagin (https://github.com/yuriy144)
   Source & docs: https://github.com/yuriy144/verbatim
 
@@ -17,7 +17,7 @@
 <title>Verbatim — memorization typing trainer</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" id="metaTheme" content="#1a1822">
-<meta name="app-version" content="6.12.0">
+<meta name="app-version" content="6.13.1">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -491,11 +491,6 @@
     display:block;font-family:var(--mono);font-size:11px;letter-spacing:.06em;
     text-transform:uppercase;color:var(--dim-2);margin-bottom:5px;
   }
-  .dlg .field.check label{
-    display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;
-    font-family:var(--serif);font-size:14px;color:var(--ink);cursor:pointer;margin-bottom:0;
-  }
-  .dlg input[type="checkbox"]{accent-color:var(--gold);}
   .dlg input[type="text"],.dlg input[type="password"],.dlg select{
     width:100%;background:var(--bg-2);border:1px solid var(--rule);border-radius:3px;
     color:var(--ink);font-family:var(--serif);font-size:14.5px;padding:9px 11px;
@@ -1136,8 +1131,8 @@
 
   <dialog id="dlgSettings" class="dlg">
     <h2 data-i18n="settingsT">Settings</h2>
-    <div class="field check">
-      <label><input type="checkbox" id="setEstimate"> <span data-i18n="setEstimate">Show the word count and a rough time before starting</span></label>
+    <div class="field">
+      <div class="split-modes"><button id="setEstimate" aria-pressed="false" data-i18n="setEstimate">Show the word count and a rough time before starting</button></div>
     </div>
     <div class="field">
       <span class="lbl" id="textSizeLbl" data-i18n="setTextSize">Text size of the reading and typing areas</span>
@@ -1299,7 +1294,7 @@
 /* Single source of truth for the app version at runtime; also declared in the
    header comment and the app-version meta above, and mirrored by sw.js's
    CACHE_VERSION — bump all four together when releasing. */
-const APP_VERSION = '6.13.0';
+const APP_VERSION = '6.13.1';
 const byId = (id) => document.getElementById(id);
 
 /* MODULE MAP — search "---------- <name>" to jump to a section:
@@ -5044,13 +5039,8 @@ function applyTextSize(){
   if(!byId('practice').classList.contains('hidden')) autoGrow(typeInput);
 }
 function saveSetting(key, value){ try { localStorage.setItem(key, value); } catch(_){} }
-byId('btnSettings').addEventListener('click', () => { byId('setEstimate').checked = settings.estimate; applyTextSize(); showAccentLevel(); showStrictness(); showOffline(); byId('updateOut').textContent = ''; byId('dlgSettings').showModal(); });
+byId('btnSettings').addEventListener('click', () => { applyTextSize(); showAccentLevel(); showStrictness(); showOffline(); byId('updateOut').textContent = ''; byId('dlgSettings').showModal(); });
 byId('btnCloseSettings').addEventListener('click', () => byId('dlgSettings').close());
-byId('setEstimate').addEventListener('change', (e) => {
-  settings.estimate = e.target.checked;
-  saveSetting('verbatim-estimate', settings.estimate ? '1' : '0');
-  updateChunkCount();
-});
 byId('textSizes').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-size]');
   if(!b) return;
@@ -5082,7 +5072,7 @@ function redraw(){
 }
 function regradeAll(){ (state.results || []).forEach((_, i) => chargeStumbles(i)); }
 /* How strict practice is (owner, 2026-12-24): each button is on or off by itself. */
-const STRICTNESS = [['setStumbles', 'stumbles'], ['setStrictReveal', 'strictReveal'], ['setThreeStrikes', 'threeStrikes'], ['setBackButton', 'backButton']];
+const STRICTNESS = [['setStumbles', 'stumbles'], ['setStrictReveal', 'strictReveal'], ['setThreeStrikes', 'threeStrikes'], ['setBackButton', 'backButton'], ['setEstimate', 'estimate']];
 function showStrictness(){
   for(const [id, key] of STRICTNESS){ byId(id).classList.toggle('active', settings[key]); byId(id).setAttribute('aria-pressed', String(settings[key])); }
 }
@@ -5090,6 +5080,7 @@ for(const [id, key] of STRICTNESS) byId(id).addEventListener('click', () => {
   settings[key] = !settings[key];
   saveSetting('verbatim-' + key.toLowerCase(), settings[key] ? '1' : '0');
   showStrictness();
+  if(key === 'estimate') updateChunkCount();
   if(key === 'threeStrikes' && !state.run) for(const st of state.stumbles || []) if(st) st.run = { at: -1, n: 0 }; // misses made before it was chosen erase nothing
   regradeAll();
   if(key === 'strictReveal' && rules().strictReveal){ state.revealPending = false; if(state.chunks.length) applyRevealState(); }

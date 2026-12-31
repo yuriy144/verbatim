@@ -1,5 +1,9 @@
 # Changelog
 
+## 6.13.1 (2026-12-31)
+
+- **Settings:** showing the word count and a rough time is a button that lights up, like the other settings, no longer a checkbox.
+
 ## 6.13.0 (2026-12-30)
 
 - **A 57-second demo video** under the setup, with a button to it at the top. It is one of the site's own files, has no sound,
